@@ -3,7 +3,7 @@ This document provides a mapping of the engine OS releases to the versions of so
 Cells left empty have not been analyzed yet.
 
 - Buildroot version: discovered via Denon Prime 4 image, via `VERSION` field in `/etc/os-release`
-- Kernel version: 
+- Kernel version: extracted via https://github.com/marin-m/vmlinux-to-elf from `/boot/zImage`
 
 | engine OS version | Buildroot version string | Kernel version string | Planck version | Planck tag | SoundSwitch ref |
 |---|---|---|---|---|---|
