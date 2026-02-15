@@ -32,7 +32,7 @@ Cells left empty have not been analyzed yet.
 | 4.1.0 | `2023.02.11-5-gfbf213aa23` | `6.1.92-inmusic-2024-05-28-rt32 (jenkins@8ed0075f533b) (arm-buildroot-linux-gnueabihf-gcc.br_real (Buildroot 2023.02.11-5-gfbf213aa23) 12.3.0, GNU ld (GNU Binutils) 2.38) # SMP PREEMPT_RT` | | | `b1f9c0c43c` |
 | 4.2.0 | | | | | |
 | 4.3.0 | | | | | |
-| 4.3.1 | | | | | |
-| 4.3.2 | | | | | |
+| 4.3.1 | `2023.02.11-5-g140647e9b3` | `6.1.111-inmusic-2024-09-19-rt41 (jenkins@d81443f9ee91) (arm-buildroot-linux-gnueabihf-gcc.br_real (Buildroot 2023.02.11-5-g140647e9b3) 12.3.0, GNU ld (GNU Binutils) 2.38) # SMP PREEMPT_RT` | | | |
+| 4.3.2 | `2023.02.11-5-g140647e9b3` | `6.1.111-inmusic-2024-09-19-rt41 (jenkins@d81443f9ee91) (arm-buildroot-linux-gnueabihf-gcc.br_real (Buildroot 2023.02.11-5-g140647e9b3) 12.3.0, GNU ld (GNU Binutils) 2.38) # SMP PREEMPT_RT` | | | |
 | 4.3.3 | | | | | |
 | 4.3.4 | | | | | |
