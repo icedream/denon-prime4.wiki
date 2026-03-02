@@ -7101,3 +7101,18 @@ CPE_NAME="cpe:/o:openembedded:az04:5.0.13"
 ```
 
 Symlinks seem to go to `../usr/lib/<file>`
+
+
+`cat usr/lib/az0x/pubkeys/rane-1.pub`:
+
+```
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoZ43pSs+nXr39hTa19Hf
+09cQLEcPQokJqwaviYwIOle+rUjZhwGpzyhWl1utAdL3bEi9Kl5rWSb31a+PLXmu
+9gx5DYl0kpL7L5JINEUx7N2wA2NbqPjweYyOixfkDdS/TbYQw5v2AgGUiD5q33Xk
+Cu58mfYVptYGbLR97epD23X826I1LLJ1AFuc5SmzKW+TcL5ON+71W8Vxl1iS6fy8
+0+EJgP387iplozSSjGbOpaTVneOT0ipkxwbVZ4IA8/u2VPbQWFugjPU6qmwAjQDO
+cw3A0lJwfXHTj8OuSPrbp97OZyO3H8Yz538qjFcGlBsMtTLrNPGJwm5XT8pnSeQv
+PwIDAQAB
+-----END PUBLIC KEY-----
+```
