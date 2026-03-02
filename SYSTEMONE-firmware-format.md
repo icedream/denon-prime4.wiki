@@ -1,4 +1,4 @@
-Using file `SYSTEMONE-4.5.0-Update.img` (SHA512: `e96c8bfec1a28bd1b5286f89748e2c2fd93dfb76da76019e9f5f46de2c310d0b9a9ca432c9c77c544bfbda91738437a8663acbc1b6f64a8eb6aa6768c8292d75`).
+Using file `SYSTEMONE-4.6.0-Update.img` (SHA512: `c76aa5893f51f1614c680b153276ea294f897e2ac8e09d73d92184004a9a36f6bd801b4e00861130290436b586252c7b64f2740b66ff1666601e8c0313e723b6`).
 
 `binwalk`:
 
@@ -10,16 +10,16 @@ DECIMAL                            HEXADECIMAL                        DESCRIPTIO
 1498208                            0x16DC60                           SHA256 hash constants, little endian
 1563900                            0x17DCFC                           Device tree blob (DTB), version: 17, CPU ID: 0, total size: 146040 bytes
 1709944                            0x1A1778                           XZ compressed data, total size: 12756084 bytes
-14466032                           0xDCBBF0                           XZ compressed data, total size: 12758164 bytes
-27224200                           0x19F6888                          XZ compressed data, total size: 442753448 bytes
+14466032                           0xDCBBF0                           XZ compressed data, total size: 12761008 bytes
+27227040                           0x19F73A0                          XZ compressed data, total size: 442772336 bytes
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ```
 
 ```
-dd if=SYSTEMONE-4.5.0-Update.img skip=1 bs=664 of=SYSTEMONE-4.5.0-Update_1.img
+dd if=SYSTEMONE-4.6.0-Update.img skip=1 bs=664 of=SYSTEMONE-4.6.0-Update_1.img
 ```
 
-`dumpimage -l SYSTEMONE-4.5.0-Update_1.img`:
+`dumpimage -l SYSTEMONE-4.6.0-Update_1.img`:
 
 ```
 FIT description: bootupd for rmz2
