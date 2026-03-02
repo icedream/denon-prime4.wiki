@@ -53,3 +53,67 @@ Created:         Wed Apr  6 01:00:00 2011
   Timestamp:    Wed Apr  6 01:00:00 2011
 ```
 
+dts:
+
+```
+/dts-v1/;
+
+/ {
+        timestamp = <0x4d9b9ef0>;
+        description = "bootupd for rmz2";
+        compatible = "inmusic,rmz2", "inmusic,az04";
+        inmusic,product-code = "RMZ2";
+
+        images {
+
+                idbloader {
+                        data-size = <0x31800>;
+                        data-offset = <0x00>;
+                        description = "idbloader";
+                        type = "rksd";
+                        arch = "arm";
+                        compression = "none";
+
+                        hash-1 {
+                                algo = "sha256";
+                        };
+                };
+
+                u-boot {
+                        data-size = <0x16f2d4>;
+                        data-offset = <0x31800>;
+                        description = "u-boot";
+                        type = "kernel";
+                        arch = "arm";
+                        compression = "none";
+
+                        hash-1 {
+                                algo = "sha256";
+                        };
+                };
+        };
+
+        configurations {
+                default = "config";
+
+                config {
+                        description = "image";
+                        spl = "idbloader";
+                        u-boot = "u-boot";
+                        inmusic,generation-number = <0x01>;
+                        inmusic,partitions = "uuid_disk=8298f2af-84f6-59ad-aee0-08df4262ed89;name=spl1,start=544K,size=480K,type=baafa14b-964b-53b5-8ffe-0223e56924a6,uuid=23c69e0b-a8cf-5706-b569-cf6a7f8b75ca;name=spl2,start=1056K,size=480K,type=baafa14b-964b-53b5-8ffe-0223e56924a6,uuid=6206f186-032f-505d-8b8e-28d414e1d88b;name=env1,size=512K,type=u-boot-env,uuid=60849ce3-fa20-5e5a-a67c-402552cfaf44;name=env2,size=512K,type=u-boot-env,uuid=56d8d0dc-3948-5370-8960-8dcdc38e43a5;name=uboot1,size=4M,type=aaa01589-8cd3-5f10-8785-832ffbc41d64,uuid=3ade6d1f-0527-555c-988c-4489a97d4135;name=uboot2,size=4M,type=aaa01589-8cd3-5f10-8785-832ffbc41d64,uuid=71c60ca6-d542-5d84-ad24-3c20dfc41123;name=factory,size=64M,uuid=f2a055c0-1536-5020-a0c9-3944f89ba52b;name=boot,bootable,size=128M,uuid=72a55024-7d84-5f30-9e7e-92366ace0627;name=recovery,bootable,size=128M,uuid=b209cb1d-e99a-552c-8eda-d59515bcbeab;name=rootfs,size=4096MiB,uuid=fb5ae791-1e9d-53f5-a923-9f6ce79dcaf6;name=data,size=-,uuid=d6a62570-4c37-4a42-ae77-8f45bcbfda65;";
+
+                        signature-1 {
+                                hashed-strings = <0x00 0xb6>;
+                                hashed-nodes = "/", "/configurations/config", "/images/idbloader", "/images/idbloader/hash-1", "/images/u-boot", "/images/u-boot/hash-1";
+                                timestamp = <0x4d9b9ef0>;
+                                signer-version = "2024.01-dirty";
+                                signer-name = "mkimage";
+                                algo = "sha256,rsa2048";
+                                key-name-hint = "rane-1";
+                                sign-images = "spl", "u-boot";
+                        };
+                };
+        };
+};
+```
