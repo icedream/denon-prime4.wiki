@@ -7116,3 +7116,5 @@ cw3A0lJwfXHTj8OuSPrbp97OZyO3H8Yz538qjFcGlBsMtTLrNPGJwm5XT8pnSeQv
 PwIDAQAB
 -----END PUBLIC KEY-----
 ```
+
+There are Linux kernel modules for `6.12.55-imb-2025-10-24-rt13`. `/etc/fstab` seems to be left stock.
