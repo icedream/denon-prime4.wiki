@@ -7079,3 +7079,25 @@ DCBBF0/decompressed.bin:  Linux rev 1.0 ext2 filesystem data, UUID=5e5d45cb-4f64
 -rw-r--r-- 1 icedream icedream  27M  2. Mär 04:07 extractions/SYSTEMONE-4.6.0-Update.img.extracted/1A1778/decompressed.bin
 -rw-r--r-- 1 icedream icedream  27M  2. Mär 04:07 extractions/SYSTEMONE-4.6.0-Update.img.extracted/DCBBF0/decompressed.bin
 ```
+
+
+`cat etc/az0x-release` (symlink):
+
+```
+AZ0X_VERSION=400258c
+BUILD_TAG=jenkins-Planck-Embedded_Yocto_Branch-178
+```
+
+`cat etc/os-release` (symlink):
+
+```
+ID=az04
+NAME="az0x (inMusic Brands AZ0x base distribution)"
+VERSION="5.0.13 (scarthgap)"
+VERSION_ID=5.0.13
+VERSION_CODENAME="scarthgap"
+PRETTY_NAME="az0x (inMusic Brands AZ0x base distribution) 5.0.13 (scarthgap)"
+CPE_NAME="cpe:/o:openembedded:az04:5.0.13"
+```
+
+Symlinks seem to go to `../usr/lib/<file>`
