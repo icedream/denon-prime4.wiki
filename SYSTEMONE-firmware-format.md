@@ -7118,3 +7118,187 @@ PwIDAQAB
 ```
 
 There are Linux kernel modules for `6.12.55-imb-2025-10-24-rt13`. `/etc/fstab` seems to be left stock.
+
+`1A1778` contains kernel.fit:
+
+```
+kernel.fit: Device Tree Blob version 17, size=2776, boot CPU=0, string block size=204, DT structure block size=2516
+```
+```
+FIT description: Kernel image for rk3588-az04-rmz2
+Created:         Wed Apr  6 01:00:00 2011
+ Image 0 (kernel)
+  Description:  Linux kernel
+  Created:      Wed Apr  6 01:00:00 2011
+  Type:         Kernel Image
+  Compression:  uncompressed
+  Data Size:    19892232 Bytes = 19426.01 KiB = 18.97 MiB
+  Architecture: AArch64
+  OS:           Linux
+  Load Address: 0x02000000
+  Entry Point:  0x02000000
+  Hash algo:    sha256
+  Hash value:   b503dc4351f53fae4bc443b23f7ba35c95dece6c325bd9db1b48c622f2e70a8f
+ Image 1 (ramdisk)
+  Description:  Initrd
+  Created:      Wed Apr  6 01:00:00 2011
+  Type:         RAMDisk Image
+  Compression:  uncompressed
+  Data Size:    6819216 Bytes = 6659.39 KiB = 6.50 MiB
+  Architecture: AArch64
+  OS:           Linux
+  Load Address: 0x12180000
+  Entry Point:  unavailable
+  Hash algo:    sha256
+  Hash value:   72f63babb771f7070d254f03c61cc281ef2b3d15a1fb527348d6209ff6847e51
+ Image 2 (fdt-rk3588-az04-rmz2)
+  Description:  rk3588-az04-rmz2
+  Created:      Wed Apr  6 01:00:00 2011
+  Type:         Flat Device Tree
+  Compression:  uncompressed
+  Data Size:    104928 Bytes = 102.47 KiB = 0.10 MiB
+  Architecture: AArch64
+  Load Address: 0x12000000
+  Hash algo:    sha256
+  Hash value:   1e60b9575d53a15fb766209a99f6ac247ddee53dcc6911fd0c8ab2a1512affd5
+ Image 3 (fdt-cmdline)
+  Description:  unavailable
+  Created:      Wed Apr  6 01:00:00 2011
+  Type:         Flat Device Tree
+  Compression:  uncompressed
+  Data Size:    189 Bytes = 0.18 KiB = 0.00 MiB
+  Architecture: AArch64
+  Load Address: 0x12100000
+  Hash algo:    sha256
+  Hash value:   9901cd3874dd84f0b5ce5e52d6c373dd5f1072c2ffea4a88e14a37a81e5142e1
+ Default Configuration: 'conf-rk3588-az04-rmz2'
+ Configuration 0 (conf-rk3588-az04-rmz2)
+  Description:  rk3588-az04-rmz2
+  Kernel:       kernel
+  Init Ramdisk: ramdisk
+  FDT:          fdt-rk3588-az04-rmz2
+                fdt-cmdline
+  Sign algo:    sha256,rsa2048:rane-1
+  Sign value:   873a4bf2d48f2b843892299bead42453aab943dc6395b15bb8df40d0373c737f1d8b96689beaee719eb1ba2511e4f97a6754a061495156ac32db795da50beaa25d339fc9172977e8521a72104a9cac14e5754d144751d3ab9ddf0e09703e08a09dab4f1afe24480edebe6601e4ad87c754eab78be71523d33290a0248c1bfb27380cc02e064465caddf229eae9b869d0b23c41be9f73a9438c260aabd9cf5daa1955de274eba312755edaa056b195a7ffbaf9b3c9545a266487f081b595c3054854a859f41915c36d2812db53d205f9b4d8c20f14ac0004447cb4cc0e95a9bb2e603cb1eed9a816f2e107bf6c8ca49640cf59ace73537abbcfbb224cd3b87c37
+  Timestamp:    Wed Apr  6 01:00:00 2011
+ Configuration 1 (cmdline)
+  Description:  unavailable
+  Kernel:       unavailable
+  FDT:          fdt-cmdline
+  Sign algo:    sha256,rsa2048:rane-1
+  Sign value:   24a87ae335472c357ea2e559da4efaaea0d5f018924f97d6defa9e2a45840f23c038b29636150f7908f7fac68ebdd5c7f56468fbaddee4c1f3c22dadd65454a00b94935a07f7f44880624f67f61b780838f3e5019286a60c78033382265460fc63ebed8c4f416d79ca340cde226e7f6397251c6bc6240fdccb77bd068dfc71eff7501ba68e70a13d1157a66cc28db723ee98db60611ef1a0608373e4d781f73c84b1eebbc91d83e13a2cad7505d4f70dec6f3758ff85c2638f6d117ef249d84f2edddd6e3a25a69e0951ea9a83337d8c0cd1760e77dfb42f71678ec476b6e80f1a70fb5fb4f029cdef1a6f11a6885d3600fe5613d5a56d2058584fc88e6e4acd
+  Timestamp:    Wed Apr  6 01:00:00 2011
+```
+
+```
+/dts-v1/;
+
+/ {
+        timestamp = <0x4d9b9ef0>;
+        description = "Kernel image for rk3588-az04-rmz2";
+
+        images {
+
+                kernel {
+                        data-size = <0x12f8808>;
+                        data-offset = <0x00>;
+                        description = "Linux kernel";
+                        type = "kernel";
+                        arch = "arm64";
+                        os = "linux";
+                        compression = "none";
+                        load = <0x2000000>;
+                        entry = <0x2000000>;
+
+                        hash-1 {
+                                value = <0xb503dc43 0x51f53fae 0x4bc443b2 0x3f7ba35c 0x95dece6c 0x325bd9db 0x1b48c622 0xf2e70a8f>;
+                                algo = "sha256";
+                        };
+                };
+
+                ramdisk {
+                        data-size = <0x680d90>;
+                        data-offset = <0x12f8808>;
+                        description = "Initrd";
+                        type = "ramdisk";
+                        arch = "arm64";
+                        os = "linux";
+                        load = <0x12180000>;
+
+                        hash-1 {
+                                value = <0x72f63bab 0xb771f707 0xd254f03 0xc61cc281 0xef2b3d15 0xa1fb5273 0x48d6209f 0xf6847e51>;
+                                algo = "sha256";
+                        };
+                };
+
+                fdt-rk3588-az04-rmz2 {
+                        data-size = <0x199e0>;
+                        data-offset = <0x1979598>;
+                        description = "rk3588-az04-rmz2";
+                        type = "flat_dt";
+                        arch = "arm64";
+                        compression = "none";
+                        load = <0x12000000>;
+
+                        hash-1 {
+                                value = <0x1e60b957 0x5d53a15f 0xb766209a 0x99f6ac24 0x7ddee53d 0xcc6911fd 0xc8ab2a1 0x512affd5>;
+                                algo = "sha256";
+                        };
+                };
+
+                fdt-cmdline {
+                        data-size = <0xbd>;
+                        data-offset = <0x1992f78>;
+                        type = "flat_dt";
+                        arch = "arm64";
+                        compression = "none";
+                        load = <0x12100000>;
+
+                        hash-1 {
+                                value = <0x9901cd38 0x74dd84f0 0xb5ce5e52 0xd6c373dd 0x5f1072c2 0xffea4a88 0xe14a37a8 0x1e5142e1>;
+                                algo = "sha256";
+                        };
+                };
+        };
+
+        configurations {
+                default = "conf-rk3588-az04-rmz2";
+
+                conf-rk3588-az04-rmz2 {
+                        description = "rk3588-az04-rmz2";
+                        kernel = "kernel";
+                        fdt = "fdt-rk3588-az04-rmz2", "fdt-cmdline";
+                        ramdisk = "ramdisk";
+
+                        signature-0 {
+                                hashed-strings = <0x00 0x7f>;
+                                hashed-nodes = "/", "/configurations/conf-rk3588-az04-rmz2", "/images/kernel", "/images/kernel/hash-1", "/images/fdt-rk3588-az04-rmz2", "/images/fdt-rk3588-az04-rmz2/hash-1", "/images/fdt-cmdline", "/images/fdt-cmdline/hash-1", "/images/ramdisk", "/images/ramdisk/hash-1";
+                                timestamp = <0x4d9b9ef0>;
+                                signer-version = "2024.01-dirty";
+                                signer-name = "mkimage";
+                                value = <0x873a4bf2 0xd48f2b84 0x3892299b 0xead42453 0xaab943dc 0x6395b15b 0xb8df40d0 0x373c737f 0x1d8b9668 0x9beaee71 0x9eb1ba25 0x11e4f97a 0x6754a061 0x495156ac 0x32db795d 0xa50beaa2 0x5d339fc9 0x172977e8 0x521a7210 0x4a9cac14 0xe5754d14 0x4751d3ab 0x9ddf0e09 0x703e08a0 0x9dab4f1a 0xfe24480e 0xdebe6601 0xe4ad87c7 0x54eab78b 0xe71523d3 0x3290a024 0x8c1bfb27 0x380cc02e 0x64465ca 0xddf229ea 0xe9b869d0 0xb23c41be 0x9f73a943 0x8c260aab 0xd9cf5daa 0x1955de27 0x4eba3127 0x55edaa05 0x6b195a7f 0xfbaf9b3c 0x9545a266 0x487f081b 0x595c3054 0x854a859f 0x41915c36 0xd2812db5 0x3d205f9b 0x4d8c20f1 0x4ac00044 0x47cb4cc0 0xe95a9bb2 0xe603cb1e 0xed9a816f 0x2e107bf6 0xc8ca4964 0xcf59ace 0x73537abb 0xcfbb224c 0xd3b87c37>;
+                                algo = "sha256,rsa2048";
+                                key-name-hint = "rane-1";
+                                sign-images = "kernel", "fdt", "ramdisk";
+                        };
+                };
+
+                cmdline {
+                        fdt = "fdt-cmdline";
+
+                        signature-0 {
+                                hashed-strings = <0x00 0xb6>;
+                                hashed-nodes = "/", "/configurations/cmdline", "/images/fdt-cmdline", "/images/fdt-cmdline/hash-1";
+                                timestamp = <0x4d9b9ef0>;
+                                signer-version = "2024.01-dirty";
+                                signer-name = "mkimage";
+                                value = <0x24a87ae3 0x35472c35 0x7ea2e559 0xda4efaae 0xa0d5f018 0x924f97d6 0xdefa9e2a 0x45840f23 0xc038b296 0x36150f79 0x8f7fac6 0x8ebdd5c7 0xf56468fb 0xaddee4c1 0xf3c22dad 0xd65454a0 0xb94935a 0x7f7f448 0x80624f67 0xf61b7808 0x38f3e501 0x9286a60c 0x78033382 0x265460fc 0x63ebed8c 0x4f416d79 0xca340cde 0x226e7f63 0x97251c6b 0xc6240fdc 0xcb77bd06 0x8dfc71ef 0xf7501ba6 0x8e70a13d 0x1157a66c 0xc28db723 0xee98db60 0x611ef1a0 0x608373e4 0xd781f73c 0x84b1eebb 0xc91d83e1 0x3a2cad75 0x5d4f70d 0xec6f3758 0xff85c263 0x8f6d117e 0xf249d84f 0x2edddd6e 0x3a25a69e 0x951ea9a 0x83337d8c 0xcd1760e 0x77dfb42f 0x71678ec4 0x76b6e80f 0x1a70fb5f 0xb4f029cd 0xef1a6f11 0xa6885d36 0xfe5613 0xd5a56d20 0x58584fc8 0x8e6e4acd>;
+                                algo = "sha256,rsa2048";
+                                key-name-hint = "rane-1";
+                                sign-images = "fdt";
+                        };
+                };
+        };
+};
+
+```
