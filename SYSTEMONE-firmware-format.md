@@ -7302,3 +7302,46 @@ Created:         Wed Apr  6 01:00:00 2011
 };
 
 ```
+
+```
+fdt-cmdline.img:          Device Tree Blob version 17, size=189, boot CPU=0, string block size=21, DT structure block size=112
+fdt-rk3588-az04-rmz2.img: Device Tree Blob version 17, size=104928, boot CPU=0, string block size=4392, DT structure block size=100480
+kernel.img:               Linux kernel ARM64 boot executable Image, little-endian, 4K pages
+ramdisk.img:              Zstandard compressed data (v0.8+), Dictionary ID: None
+```
+
+vmlinux-to-elf sort of fails on the kernel image:
+
+
+```
+ ../../../../vmlinux-to-elf/vmlinux-to-elf kernel.img kernel.img.elf
+[+] Version string: Linux version 6.12.55-imb-2025-10-24-rt13 (oe-user@oe-host) (aarch64-poky-linux-gcc (GCC) 13.4.0, GNU ld (GNU Binutils) 2.42.0.20240723) #1 SMP PREEMPT_RT Fri Oct 24 09:32:39 UTC 2025
+[+] Guessed architecture: aarch64 successfully in 0.17 seconds
+[+] Found relocations table at file offset 0xfc4318 (count=58240)
+[+] Guessed kernel base from relocation offsets range 0xffff80007ffe7c28-0xffff800080b40000 -> 0xffff80007fff0000
+[+] Found relocations table at file offset 0xfc4318 (count=58240)
+[+] Successfully applied 58240 relocations.
+[+] Found kallsyms_token_table at file offset 0x00d01de0
+[+] Found kallsyms_token_index at file offset 0x00d02120
+[+] Found kallsyms_markers at file offset 0x00d01b28
+Traceback (most recent call last):
+  File "/home/icedream/Documents/Source/Git/github.com/ghuntley/denon-prime4/_new/extractions/SYSTEMONE-4.6.0-Update.img.extracted/1A1778/../../../../vmlinux-to-elf/vmlinux-to-elf", line 69, in <module>
+    ElfSymbolizer(
+    ~~~~~~~~~~~~~^
+        obtain_raw_kernel_from_file(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        args.base_address, args.bss_size, args.file_offset, args.use_absolute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/icedream/Documents/Source/Git/github.com/ghuntley/denon-prime4/vmlinux-to-elf/vmlinux_to_elf/core/elf_symbolizer.py", line 39, in __init__
+    kallsyms_finder = KallsymsFinder(file_contents, bit_size, override_relative, base_address)
+  File "/home/icedream/Documents/Source/Git/github.com/ghuntley/denon-prime4/vmlinux-to-elf/vmlinux_to_elf/core/kallsyms.py", line 219, in __init__
+    self.find_kallsyms_num_syms()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/icedream/Documents/Source/Git/github.com/ghuntley/denon-prime4/vmlinux-to-elf/vmlinux_to_elf/core/kallsyms.py", line 824, in find_kallsyms_num_syms
+    raise ValueError('Could not find kallsyms_names')
+ValueError: Could not find kallsyms_names
+
+```
