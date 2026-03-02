@@ -7065,3 +7065,17 @@ dts 2:
 	};
 };
 ```
+
+xzs (binwalk extract+uncompress by offset):
+
+```
+19F73A0/decompressed.bin: Linux rev 1.0 ext2 filesystem data, UUID=673a0ee8-d045-4c4e-9e4f-f860668335a1 (extents) (64bit) (large files) (huge files)
+1A1778/decompressed.bin:  Linux rev 1.0 ext2 filesystem data, UUID=d2e57309-8467-4b28-a1d5-ab2765f4f58d (extents) (large files) (huge files)
+DCBBF0/decompressed.bin:  Linux rev 1.0 ext2 filesystem data, UUID=5e5d45cb-4f64-40dd-a4ba-9ecf1e1b8bbc (extents) (large files) (huge files)
+```
+
+```
+-rw-r--r-- 1 icedream icedream 827M  2. Mär 04:07 extractions/SYSTEMONE-4.6.0-Update.img.extracted/19F73A0/decompressed.bin
+-rw-r--r-- 1 icedream icedream  27M  2. Mär 04:07 extractions/SYSTEMONE-4.6.0-Update.img.extracted/1A1778/decompressed.bin
+-rw-r--r-- 1 icedream icedream  27M  2. Mär 04:07 extractions/SYSTEMONE-4.6.0-Update.img.extracted/DCBBF0/decompressed.bin
+```
