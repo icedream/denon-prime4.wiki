@@ -163,19 +163,17 @@ The bulk of the firmware image is an XZ-compressed EXT2 filesystem containing th
 binwalk -e PRIME4-5.0.0-Update.img
 # Extracts to: extractions/PRIME4-5.0.0-Update.img/7D0194/decompressed.bin
 
-# Manual extraction (may fail with "Compressed data is corrupt")
-dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) of=firmware.xz
-unxz -k firmware.xz
-mv firmware.xz firmware.ext2
+# Manual extraction with --single-stream flag
+dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) | xz -d --single-stream -c > rootfs.ext2
 
 # Mount read-only (requires root)
-sudo mount -o loop,ro firmware.ext2 /mnt
+sudo mount -o loop,ro rootfs.ext2 /mnt
 
 # Or use debugfs for read-only access without mounting
-debugfs -R "ls /" firmware.ext2
+debugfs -R "ls /" rootfs.ext2
 ```
 
-**Note:** The XZ stream in the firmware image lacks the proper 10-byte footer (backward size + stream flags + CRC32 + magic), causing `xz -d` to report "Compressed data is corrupt". binwalk uses a more lenient parser that successfully decompresses it.
+**Note:** The XZ stream in the firmware image is **incomplete** - it lacks the required Stream Footer (10+ bytes including Footer Magic Bytes `59 5A`). According to the XZ format specification v1.0.4, the footer is **always present** and **MUST be verified**. The Denon firmware uses a lenient parser that omits the footer to save space and speed up decompression. Standard `xz -d` will report "Compressed data is corrupt" - use `--single-stream` flag or binwalk instead.
 
 ### Filesystem Contents
 
