@@ -99,7 +99,7 @@ The firmware supports multiple device variants:
 | Product Code | Device |
 |--------------|--------|
 | `jc11` | Denon PRIME 4 |
-| `jc16` | Denon PRIME 4 PLUS |
+| `jc16` | Denon PRIME 2 |
 | `nh08` | Nakamichi DD-100 |
 | `jp07` | Akai MPK Mini MK3 |
 | `jp08` | Akai MPK Mini MK4 |
@@ -273,8 +273,8 @@ The boot script:
 | `zImage-6.6.119-az01-2025-12-17-rt67` | 5,898,280 bytes | Actual kernel image |
 | `rk3288-az01-jc11.dtb` | 53,401 bytes | DTB for Denon PRIME 4 |
 | `rk3288-az01-jc11-c.dtb` | 53,477 bytes | DTB for Denon PRIME 4 (variant C) |
-| `rk3288-az01-jc16.dtb` | 53,935 bytes | DTB for Denon PRIME 5 |
-| `rk3288-az01-jc16-c.dtb` | 53,859 bytes | DTB for Denon PRIME 5 (variant C) |
+| `rk3288-az01-jc16.dtb` | 53,935 bytes | DTB for Denon PRIME 2 |
+| `rk3288-az01-jc16-c.dtb` | 53,859 bytes | DTB for Denon PRIME 2 (variant C) |
 | `rk3288-az05-nh08.dtb` | 48,236 bytes | DTB for Nakamichi DD-100 |
 | `boot.scr.uimg` | 535 bytes | U-Boot script |
 
@@ -319,8 +319,8 @@ The DTB defines hardware configuration including:
 |----------|--------|
 | `rk3288-az01-jc11.dtb` | Denon PRIME 4 |
 | `rk3288-az01-jc11-c.dtb` | Denon PRIME 4 (variant C) |
-| `rk3288-az01-jc16.dtb` | Denon PRIME 5 |
-| `rk3288-az01-jc16-c.dtb` | Denon PRIME 5 (variant C) |
+| `rk3288-az01-jc16.dtb` | Denon PRIME 2 |
+| `rk3288-az01-jc16-c.dtb` | Denon PRIME 2 (variant C) |
 | `rk3288-az05-nh08.dtb` | Nakamichi DD-100 |
 | `rk3288-az01b.dtbo` | AZ01B overlay (loaded conditionally) |
 
@@ -505,8 +505,8 @@ BUILD_TAG=jenkins-Planck-Embedded_Yocto_Branch-472
 │   ├── zImage-6.6.119-az01-2025-12-17-rt67  # Kernel image
 │   ├── rk3288-az01-jc11.dtb    # Device tree
 │   ├── rk3288-az01-jc11-c.dtb  # Device tree (variant C)
-│   ├── rk3288-az01-jc16.dtb    # Device tree (PRIME 5)
-│   ├── rk3288-az01-jc16-c.dtb  # Device tree (PRIME 5, variant C)
+│   ├── rk3288-az01-jc16.dtb    # Device tree (PRIME 2)
+│   ├── rk3288-az01-jc16-c.dtb  # Device tree (PRIME 2, variant C)
 │   └── rk3288-az05-nh08.dtb    # Device tree (Nakamichi)
 ├── etc/
 │   ├── az01-release            # Release version

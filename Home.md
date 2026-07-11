@@ -5,7 +5,8 @@ Welcome to the denon-prime4 wiki!
 ## Documentation
 
 - [Firmware Image Structure](Firmware-image-structure) - Detailed analysis of the AZ01 container format, header structure, partition table, and XZ compressed filesystem
-- [Firmware Formats Comparison](Firmware-formats-comparison) - Comparison of three different firmware container formats (AZ01, AZ0x, SC6000) across all Engine OS 5.x devices
+- [Firmware Formats](Firmware-formats) - Overview of three different firmware container formats (AZ01, AZ0x, SC6000) across all Engine OS 5.x devices
+- [Device List](device-list) - Complete list of supported devices with product codes and formats
 - [SSH Persistence Guide](SSH-persistence-guide) - How to maintain SSH access across firmware upgrades using overlayfs and systemd drop-ins
 
 ## Device Information

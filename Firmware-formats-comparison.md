@@ -238,40 +238,57 @@ def detect_firmware_format(image_path: Path) -> str:
         return 'AZ01'
 ```
 
+## Security and Signature Verification
+
+### AZ01 Format (SHA1)
+- **Signature Algorithm:** SHA1
+- **Key Identifier:** Not explicitly documented
+- **Verification:** Partition hashes verified before writing
+- **Custom Firmware:** Theoretically possible if SHA1 key is obtained or bypassed
+
+### AZ0x Format (SHA256 + RSA2048)
+- **Signature Algorithm:** SHA256 with RSA2048 encryption
+- **Key Identifier:** `denon-1` (Denon devices), `numark-1` (Numark devices)
+- **Verification:** Cryptographic signature verification before decompression
+- **Custom Firmware:** **Effectively impossible** without:
+  - InMusic's private signing key
+  - A vulnerability to bypass verification
+  - A bootloader exploit to flash directly
+
+### Secure Boot Chain
+
+```
+Power On → U-Boot → SPL → U-Boot (dual A/B) → Kernel → RootFS
+                ↓           ↓              ↓
+           Verify     Verify        Verify
+           SPL sig    U-Boot sig    RootFS sig
+```
+
+The AZ0x format implements a **multi-stage secure boot**:
+1. **SPL** (Second Program Loader) is verified by ROM bootloader
+2. **U-Boot** (dual A/B) is verified by SPL
+3. **Kernel** is verified by U-Boot
+4. **RootFS** is verified by FirmwareUpdater before writing
+
 ## Implications for Custom Firmware
 
 ### AZ01 Format
-- **Easiest to modify:** Fixed header structure, well-documented
-- **XZ extraction:** Use `dd if=image.img bs=1 skip=0x7D0194 | xz -d > rootfs.ext2`
-- **Repack:** Compress modified filesystem with XZ, create new header with correct SHA1 hashes
+- **Modified header:** Variable size due to string fields and PARTP entries
+- **XZ extraction:** Search for XZ magic bytes (variable offset)
+- **Repack:** Update partition table with new SHA1 hashes
+- **Feasibility:** Challenging but possible with key access or exploit
 
 ### AZ0x Format
-- **More complex:** Variable header, SHA256 signatures, additional bootloader components
-- **XZ extraction:** Must find XZ offset by searching for magic bytes
-- **Repack:** Requires updating partition table with new SHA256 signatures
-- **Bootloader:** Contains SPL and dual U-Boot images (A/B partition scheme)
+- **Modified header:** Variable size due to string fields and PARTP entries
+- **XZ extraction:** Search for XZ magic bytes (variable offset)
+- **Repack:** Requires SHA256+RSA2048 signatures (impossible without private key)
+- **Feasibility:** **Not feasible** through normal update mechanism
 
 ### SC6000 Format
-- **Similar to AZ01:** Minor header differences
-- **XZ extraction:** Use offset 0x7D017C instead of 0x7D0194
+- **Modified header:** Variable size due to string fields and PARTP entries
+- **XZ extraction:** Search for XZ magic bytes (variable offset)
 - **Repack:** Similar to AZ01 but with 136-byte header
-
-## Tools
-
-### analyze-firmware-formats.py
-
-A Python script to analyze firmware image headers and detect format:
-
-```bash
-python3 tools/analyze-firmware-formats.py PRIME4-5.0.0-Update.img
-```
-
-**Output:**
-- Format type (AZ01, AZ0x, or SC6000)
-- Header structure details
-- XZ data offset
-- Partition table entries
-- File size and compression ratio
+- **Feasibility:** Similar to AZ01
 
 ## References
 
