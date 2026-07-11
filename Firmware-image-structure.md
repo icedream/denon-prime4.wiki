@@ -173,7 +173,7 @@ sudo mount -o loop,ro rootfs.ext2 /mnt
 debugfs -R "ls /" rootfs.ext2
 ```
 
-**Note:** The XZ stream in the firmware image is **incomplete** - it lacks the required Stream Footer (10+ bytes including Footer Magic Bytes `59 5A`). According to the XZ format specification v1.0.4, the footer is **always present** and **MUST be verified**. The Denon firmware uses a lenient parser that omits the footer to save space and speed up decompression. Standard `xz -d` will report "Compressed data is corrupt" - use `--single-stream` flag or binwalk instead.
+**Note:** The XZ stream in the firmware image is **incomplete** - it lacks the required Stream Footer (10+ bytes including Footer Magic Bytes `59 5A`). According to the XZ format specification v1.0.4, the footer is **always present** and **MUST be verified**. The Denon firmware uses a lenient parser that omits the footer to save space and speed up decompression. Standard `xz -d` will report "Compressed data is corrupt" - use the advanced `--single-stream` flag (shown with `xz --long-help`) or binwalk instead.
 
 ### Filesystem Contents
 
