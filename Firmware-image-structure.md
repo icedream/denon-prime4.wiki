@@ -159,10 +159,12 @@ The bulk of the firmware image is an XZ-compressed EXT2 filesystem containing th
 ### Extraction
 
 ```bash
-# Extract XZ data from image
-dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) of=firmware.xz
+# Using binwalk (recommended - handles incomplete XZ streams)
+binwalk -e PRIME4-5.0.0-Update.img
+# Extracts to: extractions/PRIME4-5.0.0-Update.img/7D0194/decompressed.bin
 
-# Decompress to EXT2 image
+# Manual extraction (may fail with "Compressed data is corrupt")
+dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) of=firmware.xz
 unxz -k firmware.xz
 mv firmware.xz firmware.ext2
 
@@ -172,6 +174,8 @@ sudo mount -o loop,ro firmware.ext2 /mnt
 # Or use debugfs for read-only access without mounting
 debugfs -R "ls /" firmware.ext2
 ```
+
+**Note:** The XZ stream in the firmware image lacks the proper 10-byte footer (backward size + stream flags + CRC32 + magic), causing `xz -d` to report "Compressed data is corrupt". binwalk uses a more lenient parser that successfully decompresses it.
 
 ### Filesystem Contents
 
