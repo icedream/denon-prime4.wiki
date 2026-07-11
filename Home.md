@@ -1,5 +1,3 @@
-# Denon DJ PRIME 4 Firmware Reverse Engineering
-
 ## Documentation
 
 - [Firmware Image Structure](Firmware-image-structure) - Detailed analysis of the AZ01 container format, header structure, partition table, and XZ compressed filesystem
