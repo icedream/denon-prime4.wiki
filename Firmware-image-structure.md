@@ -551,34 +551,3 @@ dtc -I dtb -O dts rk3288-az01-jc11.dtb > rk3288-az01-jc11.dts
 arm-linux-gnueabihf-objdump -d /usr/Engine/Engine > Engine.asm
 arm-linux-gnueabihf-strings /usr/Engine/Engine | grep -i "version\|license\|copyright"
 ```
-
-## References
-
-- [JC11 Firmware Files](jc11-firmware-files.md) - Detailed file listing and dependencies
-- [Buildroot Customizations](../../buildroot-customizations/) - Build system patches
-- [Device Tree Sources](../../dts/) - Device tree source files
-- [Mali GPU Drivers](../../libmali-rockchip/) - Custom GPU drivers
-- [Firmware Analysis](../../firmware-analysis/) - Extracted firmware files
-- [Unpacked Images](../../unpacked-img/) - Previous firmware versions
-
-## Related Documents
-
-- `docs/reveng/jc11-firmware-files.md` - Comprehensive file listing with dependencies
-- `docs/reveng/computer-mode/10-smexclient-connection-analysis.md` - Network protocol analysis
-- `firmware-analysis/firmware/` - Extracted EXT2 filesystem
-- `firmware-analysis/firmware.xz` - XZ-compressed filesystem data
-- `firmware-analysis/rk3288-az01-jc11.dtb` - Disassembled device tree
-
-## Version History
-
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0 | 2026-07-11 | Initial documentation based on PRIME4-5.0.0-Update.img analysis |
-
-## License
-
-This documentation is released under the same license as the denon-prime4 repository.
-
----
-
-*Last updated: 2026-07-11*
