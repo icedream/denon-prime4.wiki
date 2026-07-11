@@ -1,5 +1,3 @@
-Welcome to the denon-prime4 wiki!
-
 # Denon DJ PRIME 4 Firmware Reverse Engineering
 
 ## Documentation
@@ -7,24 +5,6 @@ Welcome to the denon-prime4 wiki!
 - [Firmware Image Structure](Firmware-image-structure) - Detailed analysis of the AZ01 container format, header structure, partition table, and XZ compressed filesystem
 - [Firmware Formats Comparison](Firmware-formats-comparison) - Comparison of three different firmware container formats (AZ01, AZ0x, SC6000) across all Engine OS 5.x devices
 - [SSH Persistence Guide](SSH-persistence-guide) - How to maintain SSH access across firmware upgrades using overlayfs and systemd drop-ins
-
-## Device Information
-
-### Supported Devices (Engine OS 5.0.0)
-
-| Device | Product Code | Format | Image Size |
-|--------|--------------|--------|------------|
-| Denon DJ PRIME 4 | JC11 | AZ01 | ~174 MB |
-| Denon DJ PRIME 4 Plus | JC11S | AZ0x | ~452 MB |
-| Denon DJ PRIME GO | JP11 | AZ01 | ~174 MB |
-| Denon DJ PRIME 2 | JC16 | AZ01 | ~174 MB |
-| Denon DJ SC6000 PRIME | JP13 | SC6000 | ~174 MB |
-| Denon DJ SC6000M PRIME | JP14 | SC6000 | ~174 MB |
-| Denon DJ SC5000 PRIME | JP07 | AZ01 | ~174 MB |
-| Denon DJ SC5000M PRIME | JP08 | AZ01 | ~174 MB |
-| Numark Mixstream Pro | NH08 | AZ01 | ~174 MB |
-| Numark Mixstream Pro Go | NH08S | AZ0x | ~443 MB |
-| Numark Mixstream Pro Plus | NH10 | AZ0x | ~443 MB |
 
 ## Technical Details
 
@@ -47,11 +27,6 @@ Welcome to the denon-prime4 wiki!
 - **Compression:** XZ (lzma2) for rootfs partition
 - **Signing:** SHA1 (AZ01) or SHA256+RSA2048 (AZ0x) signatures
 - **Update Method:** USB mass storage or network update
-
-## Repository
-
-- **Source:** https://github.com/icedream/denon-prime4
-- **Original:** https://github.com/ghuntley/denon-prime4 (by [ghuntley](https://github.com/ghuntley))
 
 ## Related Projects
 
