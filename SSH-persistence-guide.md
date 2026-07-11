@@ -11,17 +11,17 @@ The Denon PRIME 4 uses **overlayfs** to separate persistent user data from the r
 ```mermaid
 graph TD
     A[Boot Process] --> B[Mount Root Filesystem]
-    A --> C[Mount /data Partition]
-    B --> D[/etc - base config files]
-    B --> E[/var - base variable data]
-    C --> F[/data/system/etc/overlay]
-    C --> G[/data/system/var/overlay]
+    A --> C[Mount data Partition]
+    B --> D[etc - base config files]
+    B --> E[var - base variable data]
+    C --> F[data/system/etc/overlay]
+    C --> G[data/system/var/overlay]
     D --> H[overlayfs Merge]
     E --> I[overlayfs Merge]
     F --> H
     G --> I
-    H --> J[/etc - merged view]
-    I --> K[/var - merged view]
+    H --> J[etc - merged view]
+    I --> K[var - merged view]
     style F fill:#90EE90
     style G fill:#90EE90
     style D fill:#FFB6C1
@@ -34,19 +34,19 @@ When the system boots, overlayfs merges the `/data` overlay on top of the rootfs
 
 ```mermaid
 graph LR
-    subgraph RootFS[/etc from Root Filesystem]
+    subgraph RootFS
         A1[sshd_config]
         A2[passwd]
-        A3[ssh/]
+        A3[ssh directory]
     end
-    subgraph Overlay[/data/system/etc/overlay]
+    subgraph Overlay
         B1[sshd_config.d/10-custom.conf]
-        B2[ssh/authorized_keys.d/root/]
+        B2[authorized_keys.d/root]
     end
-    subgraph Merged[/etc merged view]
-        C1[sshd_config + drop-in]
+    subgraph Merged
+        C1[sshd_config plus drop-in]
         C2[passwd]
-        C3[ssh/authorized_keys.d/root/]
+        C3[authorized_keys.d/root]
     end
     A1 --> C1
     B1 --> C1
