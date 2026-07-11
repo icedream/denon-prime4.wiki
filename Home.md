@@ -4,6 +4,7 @@
 - [Firmware Formats](Firmware-formats) - Overview of three different firmware container formats (AZ01, AZ0x, SC6000) across all Engine OS 5.x devices
 - [Device List](device-list) - Complete list of supported devices with product codes and formats
 - [SSH Persistence Guide](SSH-persistence-guide) - How to maintain SSH access across firmware upgrades using overlayfs and systemd drop-ins
+- [Yocto Build Guide](Yocto-build-guide) - How to set up OpenEmbedded/Yocto to build software for the PRIME 4
 
 ## Technical Details
 
