@@ -6,31 +6,54 @@ This guide explains how to prepare your Denon PRIME 4 filesystem so that SSH acc
 
 ## The Overlay Mechanism
 
-The Denon PRIME 4 uses **overlayfs** to separate persistent user data from the read-only root filesystem:
+The Denon PRIME 4 uses **overlayfs** to separate persistent user data from the read-only root filesystem.
 
+```mermaid
+graph TD
+    A[Boot Process] --> B[Mount Root Filesystem]
+    A --> C[Mount /data Partition]
+    B --> D[/etc - base config files]
+    B --> E[/var - base variable data]
+    C --> F[/data/system/etc/overlay]
+    C --> G[/data/system/var/overlay]
+    D --> H[overlayfs Merge]
+    E --> I[overlayfs Merge]
+    F --> H
+    G --> I
+    H --> J[/etc - merged view]
+    I --> K[/var - merged view]
+    style F fill:#90EE90
+    style G fill:#90EE90
+    style D fill:#FFB6C1
+    style E fill:#FFB6C1
 ```
-┌─────────────────────────────────────────────────────────┐
-│  Root Filesystem (read-only, replaced on upgrade)       │
-│  /etc → base configuration files                       │
-│  /var → base variable data                             │
-└─────────────────────────────────────────────────────────┘
-                          ↓
-                    overlayfs
-                          ↓
-┌─────────────────────────────────────────────────────────┐
-│  /data partition (persistent, survives upgrades)        │
-│  /data/system/etc/overlay → overrides /etc              │
-│  /data/system/var/overlay → overrides /var              │
-└─────────────────────────────────────────────────────────┘
+
+The `/data` partition (green) is **persistent** and survives firmware upgrades. The root filesystem (pink) is **read-only** and gets replaced on every upgrade.
+
+When the system boots, overlayfs merges the `/data` overlay on top of the rootfs:
+
+```mermaid
+graph LR
+    subgraph RootFS[/etc from Root Filesystem]
+        A1[sshd_config]
+        A2[passwd]
+        A3[ssh/]
+    end
+    subgraph Overlay[/data/system/etc/overlay]
+        B1[sshd_config.d/10-custom.conf]
+        B2[ssh/authorized_keys.d/root/]
+    end
+    subgraph Merged[/etc merged view]
+        C1[sshd_config + drop-in]
+        C2[passwd]
+        C3[ssh/authorized_keys.d/root/]
+    end
+    A1 --> C1
+    B1 --> C1
+    A2 --> C2
+    A3 --> C3
+    B2 --> C3
 ```
-
-### Key Insight
-
-When the system boots:
-1. The root filesystem is mounted (contains base `/etc` and `/var`)
-2. The `/data` partition is mounted at `/data`
-3. overlayfs merges `/data/system/etc/overlay` over `/etc`
-4. overlayfs merges `/data/system/var/overlay` over `/var`
 
 **Files in `/data/system/etc/overlay/` will override the rootfs `/etc` files.**
 

@@ -28,17 +28,45 @@ The Denon PRIME 4 firmware update image (`PRIME4-5.0.0-Update.img`) is a custom 
 
 ## Image Layout
 
+```mermaid
+graph LR
+    subgraph Header["Header (160 bytes)"]
+        H1[0x00 - Magic: AZ01]
+        H2[0x04 - Version: 1]
+        H3[0x08 - Header Size: 0xA0]
+        H4[0x0C - Description]
+        H5[0x28 - Product Codes]
+        H6[0x50 - Description 2]
+        H7[0x80 - PARTP Marker]
+    end
+    subgraph PartTable["Partition Table (4096 bytes)"]
+        P1[0xA0 - PARTP entries]
+        P2[80 bytes per entry]
+        P3[Name, SHA1, flags]
+    end
+    subgraph Padding["Padding"]
+        PAD[0x1080 - 0x7D0193]
+    end
+    subgraph XZData["XZ Compressed Data (174 MB)"]
+        XZ1[0x7D0194 - XZ magic: fd37 7a58]
+        XZ2[515 MB decompressed]
+        XZ3[EXT2 filesystem]
+    end
+    H1 --> P1
+    P1 --> PAD
+    PAD --> XZ1
+    XZ1 --> XZ2
+    XZ2 --> XZ3
+    style Header fill:#E8F4F8
+    style PartTable fill:#FFF3CD
+    style XZData fill:#D4EDDA
 ```
-+------------------+  0x00000000  Header (160 bytes)
-|     Header       |  0x000000A0  Partition Table (4096 bytes)
-+------------------+  0x00001080  Padding
-|      ...         |
-|      ...         |
-+------------------+  0x007D0194  XZ Compressed Data (174 MB)
-|   XZ Compressed  |
-|      Data        |
-+------------------+  0xADC52E0  End of Image
-```
+
+The image is a custom **AZ01 container** with three main sections:
+
+1. **Header** (160 bytes) - Metadata about the firmware image
+2. **Partition Table** (4096 bytes) - SHA1 hashes and metadata for each partition
+3. **XZ Compressed Data** (174 MB) - The actual root filesystem
 
 ## Header Format (offset 0x00, 160 bytes)
 
@@ -71,7 +99,7 @@ The firmware supports multiple device variants:
 | Product Code | Device |
 |--------------|--------|
 | `jc11` | Denon PRIME 4 |
-| `jc16` | Denon PRIME 5 |
+| `jc16` | Denon PRIME 4 PLUS |
 | `nh08` | Nakamichi DD-100 |
 | `jp07` | Akai MPK Mini MK3 |
 | `jp08` | Akai MPK Mini MK4 |
@@ -180,6 +208,28 @@ The decompressed filesystem (515 MB) contains:
 ```
 
 ## Boot Process
+
+```mermaid
+sequenceDiagram
+    participant Power as Power On
+    participant Uboot as U-Boot
+    participant Kernel as Linux Kernel
+    participant Systemd as systemd
+    participant Engine as Engine App
+    participant Sound as SoundSwitch
+    
+    Power->>Uboot: Bootloader runs
+    Uboot->>Uboot: Load boot.scr.uimg
+    Uboot->>Kernel: Load zImage + DTB
+    Uboot->>Kernel: bootz kernel_addr fdt_addr
+    Kernel->>Kernel: Initialize hardware
+    Kernel->>Systemd: Start init process
+    Systemd->>Systemd: Mount /data partition
+    Systemd->>Systemd: Setup overlayfs
+    Systemd->>Sound: Start soundswitch.service
+    Systemd->>Engine: Start engine.service
+    Engine->>Engine: Launch Qt application
+```
 
 ### 1. U-Boot Bootloader
 
@@ -551,3 +601,34 @@ dtc -I dtb -O dts rk3288-az01-jc11.dtb > rk3288-az01-jc11.dts
 arm-linux-gnueabihf-objdump -d /usr/Engine/Engine > Engine.asm
 arm-linux-gnueabihf-strings /usr/Engine/Engine | grep -i "version\|license\|copyright"
 ```
+
+## References
+
+- [JC11 Firmware Files](jc11-firmware-files.md) - Detailed file listing and dependencies
+- [Buildroot Customizations](../../buildroot-customizations/) - Build system patches
+- [Device Tree Sources](../../dts/) - Device tree source files
+- [Mali GPU Drivers](../../libmali-rockchip/) - Custom GPU drivers
+- [Firmware Analysis](../../firmware-analysis/) - Extracted firmware files
+- [Unpacked Images](../../unpacked-img/) - Previous firmware versions
+
+## Related Documents
+
+- `docs/reveng/jc11-firmware-files.md` - Comprehensive file listing with dependencies
+- `docs/reveng/computer-mode/10-smexclient-connection-analysis.md` - Network protocol analysis
+- `firmware-analysis/firmware/` - Extracted EXT2 filesystem
+- `firmware-analysis/firmware.xz` - XZ-compressed filesystem data
+- `firmware-analysis/rk3288-az01-jc11.dtb` - Disassembled device tree
+
+## Version History
+
+| Version | Date | Changes |
+|---------|------|---------|
+| 1.0 | 2026-07-11 | Initial documentation based on PRIME4-5.0.0-Update.img analysis |
+
+## License
+
+This documentation is released under the same license as the denon-prime4 repository.
+
+---
+
+*Last updated: 2026-07-11*
