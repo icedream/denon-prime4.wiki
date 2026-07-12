@@ -1,5 +1,7 @@
 # Denon PRIME 4 Firmware Image Structure
 
+> **Note:** This document covers the **AZ01** firmware container format in detail. For a comparison of all three Engine OS 5.x firmware formats (AZ01, AZ0x, SC6000), see [[Firmware-formats]].
+
 ## Table of Contents
 
 - [Overview](#overview)
@@ -598,6 +600,9 @@ arm-linux-gnueabihf-strings /usr/Engine/Engine | grep -i "version\|license\|copy
 
 ## References
 
+- [Firmware Image Structure](Firmware-image-structure) - This document (AZ01 format)
+- [Firmware Formats](Firmware-formats) - Comparison of AZ01, AZ0x, and SC6000 formats
+- [Device List](Device-List) - All supported devices and their product codes
 - [JC11 Firmware Files](jc11-firmware-files.md) - Detailed file listing and dependencies
 - [Buildroot Customizations](../../buildroot-customizations/) - Build system patches
 - [Device Tree Sources](../../dts/) - Device tree source files
