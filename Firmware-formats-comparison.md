@@ -236,7 +236,7 @@ The AZ0x format implements a **multi-stage secure boot**:
 
 ## Official Updater Tool Analysis
 
-The official Windows updater EXEs (`Prime 4 4.3.4 Updater.exe`, `Prime 4 5.0.0 Updater.exe`) were reverse engineered with Ghidra to confirm how InMusic's own tooling handles both formats. Both versions extract to the same set of files - `FirmwareUpdater.exe`, `libusb-1.0.dll`, `Config.json`, `Background.png`, and `update.img` - and, critically, **ship the exact same `FirmwareUpdater.exe` binary** (byte-identical size, same JUCE 7.0.9 build) regardless of firmware format. This one binary supports both the legacy FIT format and the newer AZ01 container:
+The official Windows updater EXEs (`Prime 4 4.3.4 Updater.exe`, `Prime 4 5.0.0 Updater.exe`) both extract to the same set of files - `FirmwareUpdater.exe`, `libusb-1.0.dll`, `Config.json`, `Background.png`, and `update.img` - and, critically, **ship the exact same `FirmwareUpdater.exe` binary** (byte-identical size, same JUCE 7.0.9 build) regardless of firmware format. This one binary supports both the legacy FIT format and the newer AZ01 container:
 
 - Contains the string `Failed to initialise AZ01 programmer`, confirming a dedicated internal component parses the AZ01 container specifically (separate from its FIT/device-tree handling used for 4.x images)
 - Reads `inmusic,devices` and `inmusic,version` device-tree properties for FIT images - exactly what the Go updater (`go/pkg/updater`) already implemented

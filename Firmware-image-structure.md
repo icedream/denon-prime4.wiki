@@ -353,7 +353,7 @@ The updater is **device-specific** - each device family has its own updater EXE 
 
 ### FirmwareUpdater.exe Capabilities
 
-Reverse engineering with Ghidra reveals `FirmwareUpdater.exe` uses:
+Analysis of `FirmwareUpdater.exe` (the official Windows updater binary) reveals it uses:
 
 #### 1. AZ01 Format Parser
 - Contains an "AZ01 programmer" component that parses the AZ01 header and partition chain
