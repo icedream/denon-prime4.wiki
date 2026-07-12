@@ -213,26 +213,6 @@ Each partition entry includes:
 - Decompressed size: ~515 MB (similar to AZ01)
 - Compression: XZ (lzma2)
 
-## Format Detection Algorithm
-
-To determine which format a firmware image uses:
-
-```python
-def detect_firmware_format(image_path: Path) -> str:
-    with open(image_path, 'rb') as f:
-        header = f.read(256)
-    
-    magic = header[0:4].decode('ascii', errors='replace')
-    header_size = struct.unpack('<I', header[8:12])[0]
-    
-    if magic == 'AZ0x':
-        return 'AZ0x'
-    elif header_size == 0x88:  # 136 bytes
-        return 'SC6000'
-    else:
-        return 'AZ01'
-```
-
 ## Security and Signature Verification
 
 ### AZ01 Format (SHA1)
@@ -291,18 +271,4 @@ The AZ0x format implements a **multi-stage secure boot**:
 - [Partition Table](./partition-table.md) - Partition layout and UUIDs
 - [Boot Process](./boot-process.md) - U-Boot and kernel initialization
 
-## Appendix: Device-to-Format Mapping
 
-| Device | Product Code | Format | Image File |
-|--------|--------------|--------|------------|
-| Denon DJ PRIME 4 | JC11 | AZ01 | PRIME4-5.0.0-Update.img |
-| Denon DJ PRIME 4 Plus | JC11S | AZ0x | PRIME4PLUS-5.0.0-Update.img |
-| Denon DJ PRIME GO | JP11 | AZ01 | PRIMEGO-5.0.0-Update.img |
-| Denon DJ PRIME 2 | JC16 | AZ01 | PRIME2-5.0.0-Update.img |
-| Denon DJ SC6000 PRIME | JP13 | SC6000 | SC6000-5.0.0-Update.img |
-| Denon DJ SC6000M PRIME | JP14 | SC6000 | SC6000M-5.0.0-Update.img |
-| Denon DJ SC5000 PRIME | JP07 | AZ01 | SC5000-5.0.0-Update.img |
-| Denon DJ SC5000M PRIME | JP08 | AZ01 | SC5000M-5.0.0-Update.img |
-| Numark Mixstream Pro | NH08 | AZ01 | MIXSTREAMPRO-5.0.0-Update.img |
-| Numark Mixstream Pro Go | NH08S | AZ0x | MIXSTREAMPROGO-5.0.0-Update.img |
-| Numark Mixstream Pro Plus | NH10 | AZ0x | MIXSTREAMPROPLUS-5.0.0-Update.img |
