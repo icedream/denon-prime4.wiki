@@ -108,9 +108,7 @@ The firmware supports multiple device variants:
 | `jp14` | Akai MPK288 |
 | `jp20` | Akai MPK249 II |
 | `jp21` | Akai MPK261 II |
-| `rmz2` | Roland RM-2 |
-| `az01` | Denon PRIME 4 (generic) |
-| `az0x` | Denon PRIME series (generic) |
+| `rmz2` | RANE SYSTEM ONE |
 
 ## Partition Table (offset 0xA0, 4096 bytes)
 
