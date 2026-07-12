@@ -94,7 +94,15 @@ The header contains metadata about the firmware image:
 
 ### Product Codes
 
-You can look up the devices and their product codes in the [[Device List]].
+The product codes stored in the header vary by format:
+
+- **AZ01:** `vendor,code` pairs (e.g., `inmusic,jc11`), stored as `[4-byte length][string][padding]` sequences
+- **AZ0x:** Short codes (e.g., `JC11S`, `RMZ2`), stored as null-terminated strings after the description
+- **SC6000:** Same as AZ01 format
+
+See [[Device List]] for the complete mapping of product codes to devices.
+
+**Note:** Multiple product codes in the header indicate the firmware image is compatible with multiple device variants. For example, `PRIME4-5.0.0-Update.img` contains codes for `jc11` (PRIME 4), `jc16` (PRIME 2), and `nh08` (Mixstream Pro), meaning it can be flashed to any of these devices.
 
 ## Partition Table (offset 0xA0, 4096 bytes)
 

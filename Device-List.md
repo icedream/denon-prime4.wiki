@@ -4,20 +4,20 @@ This page lists all devices supported by Engine OS 5.0.0 firmware updates.
 
 ## Device Table
 
-| Device | Product Code | Format | Image Size | Image File |
-|--------|--------------|--------|------------|------------|
-| Denon DJ PRIME 4 | JC11 | AZ01 | ~174 MB | PRIME4-5.0.0-Update.img |
-| Denon DJ PRIME 4 Plus | JC11S | AZ0x | ~452 MB | PRIME4PLUS-5.0.0-Update.img |
-| Denon DJ PRIME GO | JP11 | AZ01 | ~174 MB | PRIMEGO-5.0.0-Update.img |
-| Denon DJ PRIME 2 | JC16 | AZ01 | ~174 MB | PRIME2-5.0.0-Update.img |
-| Denon DJ SC6000 PRIME | JP13 | SC6000 | ~174 MB | SC6000-5.0.0-Update.img |
-| Denon DJ SC6000M PRIME | JP14 | SC6000 | ~174 MB | SC6000M-5.0.0-Update.img |
-| Denon DJ SC5000 PRIME | JP07 | AZ01 | ~174 MB | SC5000-5.0.0-Update.img |
-| Denon DJ SC5000M PRIME | JP08 | AZ01 | ~174 MB | SC5000M-5.0.0-Update.img |
-| Numark Mixstream Pro | NH08 | AZ01 | ~174 MB | MIXSTREAMPRO-5.0.0-Update.img |
-| Numark Mixstream Pro Go | NH08S | AZ0x | ~443 MB | MIXSTREAMPROGO-5.0.0-Update.img |
-| Numark Mixstream Pro Plus | NH10 | AZ0x | ~443 MB | MIXSTREAMPROPLUS-5.0.0-Update.img |
-| RANE SYSTEM ONE | RMZ2 | AZ0x | ~449 MB | SYSTEMONE-5.0.0-Update.img |
+| Device | Product Code | Format | In-Image Code | Image Size | Image File |
+|--------|--------------|--------|---------------|------------|------------|
+| Denon DJ PRIME 4 | JC11 | AZ01 | `inmusic,jc11` / `inmusic,jc16` / `inmusic,nh08` | ~174 MB | PRIME4-5.0.0-Update.img |
+| Denon DJ PRIME 4 Plus | JC11S | AZ0x | `JC11S`, `JP11S`, `JP20`, `JP21` | ~452 MB | PRIME4PLUS-5.0.0-Update.img |
+| Denon DJ PRIME GO | JP11 | AZ01 | `inmusic,jp07` / `inmusic,jp08` / `inmusic,jp11` | ~174 MB | PRIMEGO-5.0.0-Update.img |
+| Denon DJ PRIME 2 | JC16 | AZ01 | `inmusic,jc11` / `inmusic,jc16` / `inmusic,nh08` | ~174 MB | PRIME2-5.0.0-Update.img |
+| Denon DJ SC6000 PRIME | JP13 | SC6000 | `inmusic,jp13` / `inmusic,jp14` | ~174 MB | SC6000-5.0.0-Update.img |
+| Denon DJ SC6000M PRIME | JP14 | SC6000 | `inmusic,jp13` / `inmusic,jp14` | ~174 MB | SC6000M-5.0.0-Update.img |
+| Denon DJ SC5000 PRIME | JP07 | AZ01 | `inmusic,jp07` / `inmusic,jp08` / `inmusic,jp11` | ~174 MB | SC5000-5.0.0-Update.img |
+| Denon DJ SC5000M PRIME | JP08 | AZ01 | `inmusic,jp07` / `inmusic,jp08` / `inmusic,jp11` | ~174 MB | SC5000M-5.0.0-Update.img |
+| Numark Mixstream Pro | NH08 | AZ01 | `inmusic,jc11` / `inmusic,jc16` / `inmusic,nh08` | ~174 MB | MIXSTREAMPRO-5.0.0-Update.img |
+| Numark Mixstream Pro Go | NH08S | AZ0x | `NH08S`, `NH10` | ~443 MB | MIXSTREAMPROGO-5.0.0-Update.img |
+| Numark Mixstream Pro Plus | NH10 | AZ0x | `NH08S`, `NH10` | ~443 MB | MIXSTREAMPROPLUS-5.0.0-Update.img |
+| RANE SYSTEM ONE | RMZ2 | AZ0x | `RMZ2` | ~449 MB | SYSTEMONE-5.0.0-Update.img |
 
 ## Format Distribution
 
