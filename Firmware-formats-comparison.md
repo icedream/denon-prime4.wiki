@@ -234,6 +234,21 @@ The AZ0x format implements a **multi-stage secure boot**:
 - **Repack:** Requires SHA256+RSA2048 signatures (impossible without private key)
 - **Feasibility:** **Not feasible** through the normal update mechanism
 
+## Official Updater Tool Analysis
+
+The official Windows updater EXEs (`Prime 4 4.3.4 Updater.exe`, `Prime 4 5.0.0 Updater.exe`) were reverse engineered with Ghidra to confirm how InMusic's own tooling handles both formats. Both versions extract to the same set of files - `FirmwareUpdater.exe`, `libusb-1.0.dll`, `Config.json`, `Background.png`, and `update.img` - and, critically, **ship the exact same `FirmwareUpdater.exe` binary** (byte-identical size, same JUCE 7.0.9 build) regardless of firmware format. This one binary supports both the legacy FIT format and the newer AZ01 container:
+
+- Contains the string `Failed to initialise AZ01 programmer`, confirming a dedicated internal component parses the AZ01 container specifically (separate from its FIT/device-tree handling used for 4.x images)
+- Reads `inmusic,devices` and `inmusic,version` device-tree properties for FIT images - exactly what the Go updater (`go/pkg/updater`) already implemented
+- Communicates over USB using a fastboot-derived protocol: `getvar:*`, `download:%08x`, `flash:%s`, `reboot`, `reboot-bootloader` - all already implemented correctly in `go/pkg/fastboot`
+- Sends OEM commands as `oem <subcommand>[:<parameter>]` (space after `oem`, colon only before a parameter argument), including the literal, fully-formed unlock string `oem inmusic-unlock-magic-7de5fbc22b8c524e`
+- Additional OEM commands not required for basic AZ01 partition flashing: `oem flash-bootloader`, `oem update-bootloader`, `oem fetch-pubkey:%s`, `oem set-panel-map:%s`, `oem set-flag:%s`, `oem resetenv`, `oem format` - these appear tied to bootloader replacement and configuration on dual-bootloader AZ0x devices, and to Windows BCrypt-based RSA signature verification (`BCryptVerifySignature`, `RSAPUBLICBLOB`) used only for that flow, not for the bare SHA-1-hashed AZ01/SC6000 partitions
+- Checks `getvar:power-source` before writing (refuses to flash on battery power) and `getvar:max-download-size` (warns if suspiciously small) as additional safety checks
+
+### Go Updater Tool Status
+
+`go/pkg/updater` (the Go reimplementation of this Windows tool) originally only supported the legacy FIT/device-tree format. It has since been extended to auto-detect the container format via `az01.DetectFormat` and dispatch to either the existing FIT parser or a new AZ01/SC6000 parser built on `go/pkg/az01`, so a single build of the Go updater can flash both 4.x (FIT) and 5.x (AZ01/SC6000) update images. AZ0x-format images (PRIME 4 Plus, Mixstream Pro Go/Plus, RANE SYSTEM ONE) are detected and rejected with a clear error rather than silently mishandled, since that format is not yet understood well enough to parse safely. The `oem` unlock command was also corrected from a colon-separated form (`oem:<magic>`) to the space-separated form observed in the official binary (`oem <magic>`).
+
 ## References
 
 - [[Firmware image structure]] - Detailed byte-level analysis of the AZ01 format

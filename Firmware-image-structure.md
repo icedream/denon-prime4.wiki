@@ -337,31 +337,104 @@ The EXT2 filesystem is mounted as root and contains:
 
 ## Update Mechanism
 
+### Official Windows Updater Structure
+
+The official Windows updater EXE is a self-extracting archive (7zS2 for 4.3.4, PE32 for 5.0.0) containing:
+
+| File | Size | Description |
+|------|------|-------------|
+| `FirmwareUpdater.exe` | 3.4 MB | Main updater application (JUCE 7.0.9) |
+| `libusb-1.0.dll` | 756 KB | USB library for device communication |
+| `Config.json` | 1.1 KB | UI configuration (device name, colors, etc.) |
+| `Background.png` | ~15 KB | UI background image |
+| `update.img` | 149-182 MB | Firmware image (FIT blob for 4.3.4, AZ01 container for 5.0.0) |
+
+The updater is **device-specific** - each device family has its own updater EXE with hardcoded device name and UI strings, but the `FirmwareUpdater.exe` binary is **identical** across all device families and firmware versions.
+
+### FirmwareUpdater.exe Capabilities
+
+Reverse engineering with Ghidra reveals `FirmwareUpdater.exe` uses:
+
+#### 1. AZ01 Format Parser
+- Contains an "AZ01 programmer" component that parses the AZ01 header and partition chain
+- Error message: "Failed to initialise AZ01 programmer"
+- Dynamically reads partition names from the AZ01 header (no hardcoded partition names)
+
+#### 2. USB Communication via libusb
+Uses fastboot-like protocol with custom commands:
+
+| Command | Description |
+|---------|-------------|
+| `getvar:max-download-size` | Query maximum download size |
+| `getvar:version-bootloader` | Get bootloader version |
+| `getvar:partition-type:%s` | Get partition type |
+| `getvar:sparse-image-support` | Check sparse image support |
+| `getvar:power-source` | Get power source |
+| `download:%08x` | Download data (32-bit size parameter) |
+| `flash:%s` | Flash partition (partition name parameter) |
+| `write-part` | Write partition data |
+| `write-boot` | Write boot data |
+| `reboot` | Reboot device |
+| `reboot-bootloader` | Reboot to bootloader |
+
+#### 3. Cryptographic Operations (Windows BCrypt API)
+- **Hashing:** `BCryptCreateHash`, `BCryptHashData`, `BCryptFinishHash`, `BCryptDestroyHash`
+- **Key Management:** `BCryptOpenAlgorithmProvider`, `BCryptImportKeyPair`, `BCryptDestroyKey`, `BCryptGetProperty`
+- **Signature Verification:** `BCryptVerifySignature`
+- Uses `RSAPUBLICBLOB` format for public keys
+
+#### 4. OEM Commands (via DTB properties)
+
+| Command | Description |
+|---------|-------------|
+| `oem inmusic-unlock-magic-7de5fbc22b8c524e` | Unlock magic string for update mode |
+| `oem flash-bootloader` | Flash bootloader |
+| `oem update-bootloader` | Update bootloader |
+| `oem fetch-pubkey:%s` | Fetch public key from device |
+| `oem set-panel-map:%s` | Set panel map |
+| `oem set-flag:%s` | Set flag |
+| `oem resetenv` | Reset environment |
+| `oem format` | Format device |
+
+#### 5. DTB Property Reading
+- `inmusic,devices` - Device list
+- `inmusic,version` - Version information
+- `getvar:version-bootloader` - Bootloader version query
+
 ### Firmware Update Process
 
-1. **Updater Application** (`/usr/bin/FirmwareUpdater`, 1.4 MB)
-   - Receives update image via USB or network
-   - Parses the header and partition chain
-   - Writes each partition to the corresponding on-device flash partition
+1. **Device Detection**
+   - Updater scans for devices in update mode via libusb
+   - Uses `getvar:*` commands to query device capabilities
+   - Checks power source (`getvar:power-source`) - refuses to write if not on mains power
 
-2. **Hash Verification**
-   - Tools: `az01-signed-fs`, `az01-bootloader-sig`
-   - Algorithm: SHA-1
-   - Verifies each partition's content hash before writing it
+2. **Firmware Parsing**
+   - "AZ01 programmer" parses the firmware image header
+   - Extracts partition names, sizes, and hashes from the partition chain
+   - Validates partition hashes using SHA-1
 
-3. **Partition Writing**
-   - Each of the three partitions present in the image (`splash`, `recoverysplash`, `rootfs`) is written independently, in order
-   - Each partition's SHA-1 hash is verified after writing
-   - `rootfs` contains the kernel, DTBs, U-Boot script and the whole userland; there is no separate on-image `boot`/`kernel`/`system` partition
+3. **Firmware Download**
+   - Downloads firmware images to device using `download:%08x` command
+   - Each partition's data is sent in chunks
+
+4. **Firmware Flashing**
+   - Writes firmware to partitions using `flash:%s` or `write-part`/`write-boot` commands
+   - Verifies each partition's hash after writing
+   - `splash`, `recoverysplash`, `rootfs` are written in order
+
+5. **Reboot**
+   - System reboots into new firmware using `reboot` or `reboot-bootloader` command
 
 ### Update Flow
 
 ```
 1. User initiates update (USB stick or network)
-2. FirmwareUpdater parses the image header and partition chain
-3. Each partition's data is decompressed (if applicable) and its hash verified
-4. Partitions are written in order: splash, recoverysplash, rootfs
-5. System reboots into new firmware
+2. Updater scans for device in update mode via libusb
+3. FirmwareUpdater parses the AZ01 header and partition chain
+4. Each partition's data is decompressed (if applicable) and its hash verified
+5. Partitions are downloaded to device via USB
+6. Partitions are flashed in order: splash, recoverysplash, rootfs
+7. System reboots into new firmware
 ```
 
 ## Security
