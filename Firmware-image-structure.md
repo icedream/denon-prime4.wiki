@@ -1,6 +1,6 @@
 # Denon PRIME 4 Firmware Image Structure
 
-> **Note:** This document covers the **AZ01** firmware container format in detail. For a comparison of all three Engine OS 5.x firmware formats (AZ01, AZ0x, SC6000), see [[Firmware-formats]].
+> **Note:** This document covers the **AZ01** firmware container format in detail. For a comparison of all three Engine OS 5.x firmware formats (AZ01, AZ0x, SC6000), see [[Firmware Formats]].
 
 ## Table of Contents
 
