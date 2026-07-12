@@ -1,8 +1,3 @@
----
-title: Firmware Image Format Comparison
-description: Analysis of three different firmware container formats across Denon/Numark/Akai devices
----
-
 # Firmware Image Format Comparison
 
 This document compares the three different firmware container formats found across Engine OS 5.x devices.
