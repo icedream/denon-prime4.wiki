@@ -20,67 +20,40 @@ This document compares the three different firmware container formats found acro
 - Denon DJ SC5000M PRIME (JP08)
 - Numark Mixstream Pro (NH08)
 
-### Header Structure (160 bytes)
+### Header and Partition Chain
 
-| Offset | Size | Field | Value | Description |
-|--------|------|-------|-------|-------------|
-| 0x00 | 4 | Magic | `AZ01` | Format identifier |
-| 0x04 | 4 | Version | `1` | Header version |
-| 0x08 | 4 | Header Size | `0xA0` (160) | Size of header in bytes |
-| 0x0C | 4 | Description Length | `0x17` (23) | Length of description string |
-| 0x10 | 23 | Description | `SNAPSHOT-20260507060852` | Build snapshot identifier |
-| 0x27 | 1 | Padding | `0x00` | Alignment padding |
-| 0x28 | 4 | Product Code Count | `3` | Number of supported product codes |
-| 0x2C-0x64 | 60 | Product Codes | `inmusic,jc11`, `inmusic,jc16`, `inmusic,nh08` | Supported devices |
-| 0x68 | 4 | Count | `3` | Second count field |
-| 0x6C-0x77 | 12 | Three 32-bit values | `0x15e4d008`, `0x15e4d00b`, `0x21` | Unknown (possibly version/build info) |
-| 0x78 | 4 | Description 2 Length | `0x21` (33) | Length of second description |
-| 0x7C | 33 | Description 2 | `Planck AZ01 Console upgrade Image` | Human-readable description |
-| 0xA0 | 5 | Partition Table Marker | `PARTP` | Start of partition table |
+AZ01 uses a variable-length header (160 bytes for this device family) followed immediately by a chain of partition entries - each a small metadata block (name, compression, SHA-1 content hash) directly followed by that partition's own data, directly followed by the next partition's metadata, and so on until a 16-byte `EOF` sentinel. There is no separate, fixed-size partition table distinct from the data.
 
-### Partition Table
+See [[Firmware image structure]] for the full byte-level header and partition entry layout. For `PRIME4-5.0.0-Update.img` the chain holds exactly three partitions:
 
-The partition table begins at offset 0xA0 and contains entries for each partition in the firmware:
+| Name | Stored Size | Compression | Decompressed Size | SHA-1 |
+|------|-------------|-------------|--------------------|-------|
+| `splash` | 4,096,000 bytes | none | (same) | `77c32868c5da1014d4e7a660ecf4f84ce06a620a` |
+| `recoverysplash` | 4,096,000 bytes | none | (same) | `a312316ea89d9397efd0002d9670787661a1b5f4` |
+| `rootfs` | 174,018,872 bytes | xz | 515,374,080 bytes | `518b94a2e35202ce56fea18da81319e6906185e4` |
 
-- **Entry Size:** 80 bytes per partition
-- **Entry Structure:**
-  - 5 bytes: Partition name (null-terminated)
-  - 2 bytes: Padding
-  - 4 bytes: Algorithm ID
-  - 4 bytes: Algorithm name (null-terminated)
-  - 4 bytes: Flags
-  - 4 bytes: Signature algorithm ID
-  - 4 bytes: Signature algorithm name (null-terminated)
-  - 4 bytes: Signature length
-  - N bytes: SHA1 signature (20 bytes for SHA1)
-
-**Partitions in AZ01 format:**
-- `boot` - Bootloader partition
-- `splash` - Boot splash screen
-- `updatesplash` - Update splash screen
-- `kernel` - Linux kernel image
-- `rootfs` - Root filesystem (XZ compressed)
-- `data` - Data partition (not included in update image)
+The kernel, DTBs, U-Boot boot script and full userland all live as regular files inside the `rootfs` partition's own filesystem - there is no separate on-image `boot`/`kernel`/`system`/`data` partition.
 
 ### Image Layout
 
 ```
-+------------------+  0x00000000  Header (160 bytes)
-|     Header       |  0x000000A0  Partition Table
-+------------------+  0x00001080  Padding
-|      ...         |
-|      ...         |
-+------------------+  0x007D0194  XZ Compressed Data (~174 MB)
-|   XZ Compressed  |
-|      Data        |
-+------------------+  0xADC52E0  End of Image
++------------------+  0x0000000  Header (160 bytes)
+|     Header       |
++------------------+  0x00000A0  splash entry (80 bytes) + 4,096,000 bytes data
+|  splash          |
++------------------+  0x03E80F0  recoverysplash entry (88 bytes) + 4,096,000 bytes data
+|  recoverysplash  |
++------------------+  0x07D0148  rootfs entry (76 bytes) + 174,018,872 bytes XZ data
+|  rootfs (XZ)      |
++------------------+  0x0ADC52CC  EOF sentinel (16 bytes)
++------------------+  0x0ADC52E0  End of image
 ```
 
-**XZ Compressed Data:**
+**`rootfs` XZ data:**
 - Starts at offset 0x7D0194
 - XZ magic: `fd 37 7a 58 5a 00`
 - Decompressed size: ~515 MB (EXT2 filesystem)
-- Compression: XZ (lzma2)
+- Compression: XZ (lzma2), complete stream including its standard 12-byte footer
 
 ## AZ0x Format
 
@@ -175,39 +148,42 @@ Each partition entry includes:
 - Denon DJ SC6000 PRIME (JP13)
 - Denon DJ SC6000M PRIME (JP14)
 
+SC6000 uses exactly the same encoding as AZ01 - same `AZ01` magic, same length-prefixed header fields, same `PART`-chain partition entries with SHA-1 content hashes - just with a shorter, 136-byte header (fewer/shorter fields, since it only lists the two SC6000/SC6000M product codes rather than three). The partition chain itself holds the same three partitions (`splash`, `recoverysplash`, `rootfs`), just starting at offset 0x88 instead of 0xA0.
+
 ### Header Structure (136 bytes)
 
 | Offset | Size | Field | Value | Description |
 |--------|------|-------|-------|-------------|
 | 0x00 | 4 | Magic | `AZ01` | Same magic as AZ01 format |
 | 0x04 | 4 | Version | `1` | Header version |
-| 0x08 | 4 | Header Size | `0x88` (136) | Size of header in bytes (smaller than AZ01) |
+| 0x08 | 4 | Header Size | `0x88` (136) | Total header size in bytes; also the absolute offset of the first partition entry |
 | 0x0C | 4 | Description Length | `0x17` (23) | Length of description string |
 | 0x10 | 23 | Description | `SNAPSHOT-20260507060852` | Build snapshot identifier |
-| ... | Variable | Remaining header fields | - | Shorter than AZ01 format |
+| ... | Variable | Product codes, extra values, description 2 | `inmusic,jp13`, `inmusic,jp14`, ... | Same field encoding as AZ01, just fewer product codes |
+| 0x88 | - | *(end of header)* | - | First partition entry (`PART` magic) begins here |
 
 ### Key Differences from AZ01
 
-1. **Header size:** 136 bytes (0x88) instead of 160 bytes (0xA0)
-2. **XZ offset:** 0x7D017C instead of 0x7D0194 (24 bytes earlier)
-3. **Missing fields:** Some fields present in AZ01 header are absent or shorter
-4. **Image size:** Slightly larger (~174 MB vs ~174 MB) due to different partition layout
+1. **Header size:** 136 bytes (0x88) instead of 160 bytes (0xA0), due to listing 2 product codes instead of 3
+2. **XZ offset:** 0x7D017C instead of 0x7D0194 (24 bytes earlier, matching the smaller header)
+3. **Partition chain:** Identical structure and partition set (`splash`, `recoverysplash`, `rootfs`)
 
 ### Image Layout
 
 ```
-+------------------+  0x00000000  Header (136 bytes)
-|     Header       |  0x00000088  Padding/Extensions
-+------------------+  0x00000090  Additional Data
-|      ...         |
-|      ...         |
-+------------------+  0x007D017C  XZ Compressed Data (~174 MB)
-|   XZ Compressed  |
-|      Data        |
-+------------------+  End of Image
++------------------+  0x0000000  Header (136 bytes)
+|     Header       |
++------------------+  0x0000088  splash entry + 4,096,000 bytes data
+|  splash          |
++------------------+             recoverysplash entry + 4,096,000 bytes data
+|  recoverysplash  |
++------------------+  0x07D017C  rootfs entry + XZ data
+|  rootfs (XZ)     |
++------------------+             EOF sentinel
++------------------+             End of image
 ```
 
-**XZ Compressed Data:**
+**`rootfs` XZ data:**
 - Starts at offset 0x7D017C
 - XZ magic: `fd 37 7a 58 5a 00`
 - Decompressed size: ~515 MB (similar to AZ01)
@@ -215,11 +191,11 @@ Each partition entry includes:
 
 ## Security and Signature Verification
 
-### AZ01 Format (SHA1)
-- **Signature Algorithm:** SHA1
-- **Key Identifier:** Not explicitly documented
-- **Verification:** Partition hashes verified before writing
-- **Custom Firmware:** Theoretically possible if SHA1 key is obtained or bypassed
+### AZ01 / SC6000 Format (bare SHA-1 hash)
+- **Hash Algorithm:** SHA-1
+- **Key Identifier:** None - this is a bare content hash, not a cryptographic signature
+- **Verification:** Each partition's hash is checked before writing it to flash
+- **Custom Firmware:** Straightforward - recompute the SHA-1 hash of the modified partition data and substitute it in the partition entry; no key material is involved. See [[Firmware image structure]] and the `go/pkg/az01` Go package for a working implementation that does exactly this.
 
 ### AZ0x Format (SHA256 + RSA2048)
 - **Signature Algorithm:** SHA256 with RSA2048 encryption
@@ -247,28 +223,20 @@ The AZ0x format implements a **multi-stage secure boot**:
 
 ## Implications for Custom Firmware
 
-### AZ01 Format
-- **Modified header:** Variable size due to string fields and PARTP entries
-- **XZ extraction:** Search for XZ magic bytes (variable offset)
-- **Repack:** Update partition table with new SHA1 hashes
-- **Feasibility:** Challenging but possible with key access or exploit
+### AZ01 / SC6000 Format
+- **Header:** Variable length, but self-describing via its `Header Size` field - no need to hand-craft fixed offsets
+- **Partition chain:** A simple linked chain of `name + metadata + data` blocks, straightforward to walk, modify and reassemble
+- **Repack:** Recompute the SHA-1 hash of any modified partition and rewrite its entry; the `go/pkg/az01` Go package (with the `az01dump` CLI tool) implements parsing, hash verification and full reassembly of these images
+- **Feasibility:** Straightforward
 
 ### AZ0x Format
-- **Modified header:** Variable size due to string fields and PARTP entries
-- **XZ extraction:** Search for XZ magic bytes (variable offset)
+- **Header:** Variable length, more complex encoding, not yet fully parsed by any tooling in this project
 - **Repack:** Requires SHA256+RSA2048 signatures (impossible without private key)
-- **Feasibility:** **Not feasible** through normal update mechanism
-
-### SC6000 Format
-- **Modified header:** Variable size due to string fields and PARTP entries
-- **XZ extraction:** Search for XZ magic bytes (variable offset)
-- **Repack:** Similar to AZ01 but with 136-byte header
-- **Feasibility:** Similar to AZ01
+- **Feasibility:** **Not feasible** through the normal update mechanism
 
 ## References
 
-- [Firmware Image Structure](./firmware-image-structure.md) - Detailed analysis of AZ01 format
-- [Partition Table](./partition-table.md) - Partition layout and UUIDs
-- [Boot Process](./boot-process.md) - U-Boot and kernel initialization
+- [[Firmware image structure]] - Detailed byte-level analysis of the AZ01 format
+- [[Device List]] - All supported devices and their product codes
 
 

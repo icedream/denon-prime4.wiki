@@ -6,8 +6,8 @@
 
 - [Overview](#overview)
 - [Image Layout](#image-layout)
-- [Header Format](#header-format-offset-0x00-160-bytes)
-- [Partition Table](#partition-table-offset-0xa0-4096-bytes)
+- [Header Format](#header-format-offset-0x00-160-bytes-for-az01--136-bytes-for-sc6000)
+- [Partition Chain](#partition-chain-offset-given-by-header-size)
 - [XZ Compressed Filesystem](#xz-compressed-filesystem-offset-0x7d0194)
 - [Boot Process](#boot-process)
   - [U-Boot Bootloader](#1-uboot-bootloader)
@@ -22,129 +22,127 @@
 
 ## Overview
 
-The Denon PRIME 4 firmware update image (`PRIME4-5.0.0-Update.img`) is a custom container format that wraps an XZ-compressed EXT2 filesystem. The image contains the bootloader (U-Boot), Linux kernel, device tree blob, and root filesystem with Qt-based application.
+The Denon PRIME 4 firmware update image (`PRIME4-5.0.0-Update.img`) is a custom container format, referred to here as **AZ01**, that chains together a small number of named, individually hashed partitions. For this image that chain holds exactly three entries: an uncompressed boot splash bitmap (`splash`), an uncompressed update/recovery splash bitmap (`recoverysplash`), and an XZ-compressed EXT2 root filesystem (`rootfs`) containing the U-Boot script, Linux kernel, device tree blobs, and the Qt-based Engine application.
 
 **Image Size:** 182,211,296 bytes (173.9 MB)  
-**XZ Compressed Data:** 174,018,892 bytes (166.0 MB) at offset 0x7D0194  
-**Decompressed Filesystem:** 515,374,080 bytes (491.5 MB)
+**XZ Compressed `rootfs` Data:** 174,018,872 bytes (166.0 MB) at offset 0x7D0194  
+**Decompressed `rootfs` Filesystem:** 515,374,080 bytes (491.5 MB)
+
+Every byte offset and field described below has been confirmed by an independent Go implementation that parses the container, recomputes every partition's hash, and reassembles a byte-for-byte-equivalent image from scratch. It was cross-checked against eight real firmware images (PRIME 4, PRIME 2, PRIME GO, SC5000, SC5000M, SC6000, SC6000M, Mixstream Pro), all of which verify successfully.
 
 ## Image Layout
 
 ```mermaid
 graph LR
-    subgraph Header["Header (160 bytes)"]
+    subgraph Header["Header, variable length, 160 bytes here"]
         H1[0x00 - Magic: AZ01]
         H2[0x04 - Version: 1]
         H3[0x08 - Header Size: 0xA0]
-        H4[0x0C - Description]
-        H5[0x28 - Product Codes]
-        H6[0x50 - Description 2]
-        H7[0x80 - PARTP Marker]
+        H4[0x0C - Description string]
+        H5[Product code list]
+        H6[Unidentified 32-bit values]
+        H7[Description 2 string]
     end
-    subgraph PartTable["Partition Table (4096 bytes)"]
-        P1[0xA0 - PARTP entries]
-        P2[80 bytes per entry]
-        P3[Name, SHA1, flags]
-    end
-    subgraph Padding["Padding"]
-        PAD[0x1080 - 0x7D0193]
-    end
-    subgraph XZData["XZ Compressed Data (174 MB)"]
-        XZ1[0x7D0194 - XZ magic: fd37 7a58]
-        XZ2[515 MB decompressed]
-        XZ3[EXT2 filesystem]
+    subgraph Chain["Partition chain, starts at Header Size"]
+        P1[splash entry plus 4,096,000 bytes data]
+        P2[recoverysplash entry plus 4,096,000 bytes data]
+        P3[rootfs entry plus 174,018,872 bytes XZ data]
+        P4[EOF sentinel, 16 bytes]
     end
     H1 --> P1
-    P1 --> PAD
-    PAD --> XZ1
-    XZ1 --> XZ2
-    XZ2 --> XZ3
+    P1 --> P2
+    P2 --> P3
+    P3 --> P4
     style Header fill:#E8F4F8
-    style PartTable fill:#FFF3CD
-    style XZData fill:#D4EDDA
+    style Chain fill:#FFF3CD
 ```
 
-The image is a custom **AZ01 container** with three main sections:
+The image is a custom **AZ01 container** made of two parts:
 
-1. **Header** (160 bytes) - Metadata about the firmware image
-2. **Partition Table** (4096 bytes) - SHA1 hashes and metadata for each partition
-3. **XZ Compressed Data** (174 MB) - The actual root filesystem
+1. **Header** (variable length, 160 bytes for this device family) - build metadata and the list of compatible product codes
+2. **Partition chain** (starting exactly at the offset given by the header's `HeaderSize` field) - a sequence of self-contained `name + metadata + data` blocks, one per partition, terminated by a small `EOF` sentinel
 
-## Header Format (offset 0x00, 160 bytes)
+There is no separate, fixed-size "partition table" region distinct from the data itself - each partition's metadata sits immediately before its own data, and the *next* partition's metadata begins immediately after that data ends. Knowing one partition's exact data size is therefore both necessary and sufficient to jump straight to the next partition (or, for `rootfs`, to know exactly where to stop reading before handing the bytes to an .xz decompressor).
 
-The header contains metadata about the firmware image:
+## Header Format (offset 0x00, 160 bytes for AZ01 / 136 bytes for SC6000)
 
-| Offset | Size | Field | Value (5.0.0) | Description |
+The header is technically variable-length: everything from the description string onward is encoded as either a `uint32` length followed by that many string bytes, or a `uint32` count followed by that many further elements. Its *total* length - and therefore the absolute offset where the partition chain begins - is given by the `Header Size` field itself, so a parser never needs to assume a fixed 160-byte (or 136-byte, for SC6000) header.
+
+Every variable-length string field (whether introduced by an explicit length or terminated implicitly) is followed by a mandatory `0x00` byte and then zero-padding until the field's end lands on a 4-byte boundary *relative to the start of the header*.
+
+| Offset | Size | Field | Value (5.0.0, PRIME 4/PRIME 2/Mixstream Pro) | Description |
 |--------|------|-------|---------------|-------------|
 | 0x00 | 4 | Magic | `AZ01` | Image format identifier |
 | 0x04 | 4 | Version | `1` | Header version |
-| 0x08 | 4 | Header Size | `0xA0` (160) | Size of header in bytes |
+| 0x08 | 4 | Header Size | `0xA0` (160) | Total header size in bytes; also the absolute offset of the first partition entry |
 | 0x0C | 4 | Description Length | `0x17` (23) | Length of description string |
 | 0x10 | 23 | Description | `SNAPSHOT-20260507060852` | Build snapshot identifier |
-| 0x27 | 1 | Padding | `0x00` | Alignment padding |
-| 0x28 | 4 | Product Code Count | `3` | Number of product codes |
-| 0x2C | 6 | Product Code 1 | `inmusic,jc11` | Product code pair |
-| 0x32 | 6 | Product Code 2 | `inmusic,jc16` | Product code pair |
-| 0x38 | 6 | Product Code 3 | `inmusic,nh08` | Product code pair |
-| 0x3E | 2 | Padding | `0x0000` | Alignment padding |
-| 0x40 | 4 | Count | `3` | Another count field |
-| 0x44 | 12 | Values | `0x15e4d008, 0x15e4d00b, 0x21` | Unknown values |
-| 0x50 | 4 | Description 2 Length | `0x21` (33) | Length of second description |
-| 0x54 | 33 | Description 2 | `Planck AZ01 Console upgrade Image` | Human-readable description |
-| 0x75 | 7 | Padding | `0x00...` | Alignment padding |
-| 0x80 | 5 | Partition Table Marker | `PARTP` | Marks start of partition table |
+| 0x27 | 1 | Padding | `0x00` | NUL terminator doubling as alignment padding |
+| 0x28 | 4 | Product Code Count | `3` | Number of product codes that follow |
+| 0x2C | 4+13 | Product Code 1 | len=12, `inmusic,jc11` | Length-prefixed, NUL-terminated, padded to 4 bytes |
+| 0x40 | 4+16 | Product Code 2 | len=12, `inmusic,jc16` | " |
+| 0x54 | 4+16 | Product Code 3 | len=12, `inmusic,nh08` | " |
+| 0x68 | 4 | Extra Value Count | `3` | Number of raw 32-bit values that follow |
+| 0x6C | 12 | Extra Values | `0x15e4d008`, `0x15e4d00b`, `0x15e4203f` | Meaning not identified (possibly per-product build/generation numbers - the count has so far always matched the product code count) |
+| 0x78 | 4 | Description 2 Length | `0x21` (33) | Length of second description |
+| 0x7C | 33+3 | Description 2 | `Planck AZ01 Console upgrade Image` | Human-readable description, NUL-terminated and padded to 4 bytes |
+| 0xA0 | - | *(end of header)* | - | First partition entry (`PART` magic) begins here, per `Header Size` |
 
 ### Product Codes
 
-The product codes stored in the header vary by format:
+Product codes are `<vendor>,<product-code>` pairs. `inmusic` is the vendor string used by every Engine OS 5.x device observed so far (Denon DJ, Numark and Akai gear are all sold under the same corporate umbrella, InMusic Brands). See [[Device List]] for the complete, up to date mapping of product codes to devices.
 
-- **AZ01:** `vendor,code` pairs (e.g., `inmusic,jc11`), stored as `[4-byte length][string][padding]` sequences
-- **AZ0x:** Short codes (e.g., `JC11S`, `RMZ2`), stored as null-terminated strings after the description
-- **SC6000:** Same as AZ01 format
+**Note:** Multiple product codes in the header indicate the firmware image is compatible with multiple device variants. For example, `PRIME4-5.0.0-Update.img` contains codes for `jc11` (PRIME 4), `jc16` (PRIME 2), and `nh08` (Mixstream Pro), meaning it can be flashed to any of these devices - `PRIME4-5.0.0-Update.img`, `PRIME2-5.0.0-Update.img` and `MIXSTREAMPRO-5.0.0-Update.img` are, in fact, byte-for-byte identical files.
 
-See [[Device List]] for the complete mapping of product codes to devices.
+## Partition Chain (offset given by Header Size)
 
-**Note:** Multiple product codes in the header indicate the firmware image is compatible with multiple device variants. For example, `PRIME4-5.0.0-Update.img` contains codes for `jc11` (PRIME 4), `jc16` (PRIME 2), and `nh08` (Mixstream Pro), meaning it can be flashed to any of these devices.
-
-## Partition Table (offset 0xA0, 4096 bytes)
-
-The partition table contains metadata about firmware partitions. Each entry is 80 bytes:
+Instead of a fixed-size partition table, the container holds a simple linked chain: each partition is described by a small metadata block immediately followed by that partition's own (possibly compressed) data, immediately followed by the next partition's metadata block, and so on, until a 16-byte `EOF` sentinel is reached.
 
 ### Partition Entry Format
 
+Each entry uses the same length-prefixed/NUL-terminated field encoding as the header (see above), with alignment computed relative to the *start of the entry* rather than the start of the header:
+
 | Offset (from entry start) | Size | Field | Description |
 |---------------------------|------|-------|-------------|
-| 0x00 | 5 | Marker | `PARTP` or `PARTX` (80 bytes) |
-| 0x05 | 3 | Reserved | Padding |
-| 0x08 | 8 | Offset | 64-bit LE offset (appears to be placeholder) |
-| 0x10 | 4 | Name Length | Length of partition name |
-| 0x14 | N | Name | Null-terminated partition name |
-| 0x1A+2N | 2 | Padding | Alignment padding |
-| 0x1C+2N | 4 | Compression ID | Algorithm identifier (4 = none) |
-| 0x20+2N | 4 | Compression Name | Algorithm name (e.g., "none") |
-| 0x24+2N | 4 | Flags | Partition flags |
-| 0x28+2N | 4 | Signature Algorithm ID | Hash algorithm (4 = sha1) |
-| 0x2C+2N | 4 | Signature Algorithm Name | Hash name (e.g., "sha1") |
-| 0x30+2N | 4 | Signature Length | Length of SHA1 hash (0x14 = 20) |
-| 0x34+2N | 20 | Signature | SHA1 hash of partition data |
+| 0x00 | 4 | Magic | Literal ASCII `PART` |
+| 0x04 | 4 | Entry Length | `uint32` LE - total byte length of *this metadata block only* (not including the data that follows it) |
+| 0x08 | 8 | Data Size | `uint64` LE - byte length of the data that immediately follows this entry |
+| 0x10 | 4+N+pad | Name | Length-prefixed partition name, e.g. `splash`, `recoverysplash`, `rootfs` |
+| ... | 4 | Compression ID | Numeric compression algorithm id (`4` = none, `2` = xz) |
+| ... | M+pad | Compression Name | NUL-terminated compression algorithm name, e.g. `none`, `xz` |
+| ... | 4 | Flags | Bitfield, meaning not identified; `1` on every entry observed so far |
+| ... | 4 | Hash Algorithm ID | Numeric hash algorithm id (`4` = sha1) |
+| ... | K+pad | Hash Algorithm Name | NUL-terminated hash algorithm name, e.g. `sha1` |
+| ... | 4 | Hash Length | Length of the hash that follows, in bytes (`0x14` = 20 for SHA-1) |
+| ... | Hash Length | Hash | Content hash of the partition's *stored* (i.e. still compressed, if applicable) data |
 
-### Known Partitions
+The 4-byte "Entry Length" field is a little-endian `uint32` giving this entry's own metadata header length. For the three partitions in this image that length (80, 88 and 76 bytes respectively) happens to render as the printable ASCII characters 'P' (0x50), 'X' (0x58) and 'L' (0x4C) when viewed as raw bytes immediately after the `PART` magic - but it is a length, not a partition-type code. A parser can confirm this by validating that the declared entry length exactly matches the number of bytes actually consumed while decoding the entry's fields, which always holds.
 
-Based on the manifest and partition table:
+Despite being called a "signature" elsewhere, the per-partition hash is a bare content hash with no asymmetric cryptography involved - anyone can recompute and replace it after modifying the corresponding data (see [Update Mechanism](#update-mechanism) below).
 
-| Name | Size | Algorithm | SHA1 |
-|------|------|-----------|------|
-| `boot` | 0x200000 (2 MB) | none | `77c32868c5da1014d4e7a660ecf4f84ce06a620a` |
-| `splash` | 0x400000 (4 MB) | none | `3040d1e4e31e397862283949f3e8b1d706635953` |
-| `system` | 0x20000000 (512 MB) | none | `761b3710e51312f9a5253923634b6a4893016f5c` |
-| `cache` | 0x2000000 (32 MB) | none | `0000000000000000000000000000000000000000` |
-| `recovery` | 0x4000000 (64 MB) | none | `a312316ea89d9397efd0002d9670787661a1b5f4` |
-| `misc` | 0x100000 (1 MB) | none | `0000000000000000000000000000000000000000` |
-| `firmware` | 0x10000000 (256 MB) | none | `0000000000000000000000000000000000000000` |
-| `data` | 0x30000000 (768 MB) | none | `0000000000000000000000000000000000000000` |
-| `persist` | 0x2000000 (32 MB) | none | `0000000000000000000000000000000000000000` |
+### Partitions Present in `PRIME4-5.0.0-Update.img`
 
-**Note:** The "offset" field in the partition table entries appears to be a placeholder (0x3e8000 for all entries). The actual partition layout is defined by the manifest and U-Boot environment.
+| Name | Stored Size | Compression | Decompressed Size | SHA-1 |
+|------|-------------|-------------|--------------------|-------|
+| `splash` | 4,096,000 bytes | none | (same) | `77c32868c5da1014d4e7a660ecf4f84ce06a620a` |
+| `recoverysplash` | 4,096,000 bytes | none | (same) | `a312316ea89d9397efd0002d9670787661a1b5f4` |
+| `rootfs` | 174,018,872 bytes | xz | 515,374,080 bytes | `518b94a2e35202ce56fea18da81319e6906185e4` |
+
+All three hashes were independently recomputed and confirmed to match exactly, and this also holds for the other seven AZ01/SC6000-format images tested (PRIME 2, PRIME GO, SC5000, SC5000M, SC6000, SC6000M, Mixstream Pro).
+
+Only these three partitions are actually present *inside the update image file*. There is no separate `boot`, `kernel`, `system`, `cache`, `data` etc. entry in the container - the kernel, DTBs and U-Boot boot script all live as regular files inside the `rootfs` partition's `/boot` directory (see [Filesystem Contents](#filesystem-contents) below), exactly like the older FIT-based 4.x update image format did with its three images (`splash`, `recoverysplash`, `rootfs`) - AZ01 is best understood as a from-scratch reimplementation of that same three-image concept using a custom binary encoding instead of a flattened device tree.
+
+### EOF Sentinel
+
+The chain is terminated by a 16-byte sentinel immediately following the last partition's data:
+
+| Offset | Size | Field | Value |
+|--------|------|-------|-------|
+| +0x00 | 4 | Magic | `EOF\x00` |
+| +0x04 | 4 | Unknown | `0x10` (16) on every image observed so far |
+| +0x08 | 8 | Padding | All zero |
+
+Some images (PRIME 4, PRIME 2, Mixstream Pro) have 4 extra zero bytes *before* this sentinel; others (PRIME GO, SC5000, SC5000M, SC6000, SC6000M) do not. The meaning of that difference has not been identified; a lenient parser should tolerate both forms.
 
 ## XZ Compressed Filesystem (offset 0x7D0194)
 
@@ -152,13 +150,14 @@ The bulk of the firmware image is an XZ-compressed EXT2 filesystem containing th
 
 ### Extraction
 
-```bash
-# Using binwalk (recommended - handles incomplete XZ streams)
-binwalk -e PRIME4-5.0.0-Update.img
-# Extracts to: extractions/PRIME4-5.0.0-Update.img/7D0194/decompressed.bin
+The `rootfs` partition's data is a complete, valid .xz stream (magic, blocks, index and a standard 12-byte footer) - it just needs to be bounded to its exact declared size (174,018,872 bytes for this image, per the `rootfs` partition entry's Data Size field) rather than read through to the end of the file, which contains unrelated trailing container data (the `EOF` sentinel).
 
-# Manual extraction with --single-stream flag
-dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) | xz -d --single-stream -c > rootfs.ext2
+```bash
+# Extract exactly the rootfs partition's data size, starting right after its
+# partition entry header (0x7D0194 for this image), then decompress normally
+dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) count=174018872 of=rootfs.xz
+xz -d rootfs.xz
+mv rootfs rootfs.ext2
 
 # Mount read-only (requires root)
 sudo mount -o loop,ro rootfs.ext2 /mnt
@@ -167,7 +166,11 @@ sudo mount -o loop,ro rootfs.ext2 /mnt
 debugfs -R "ls /" rootfs.ext2
 ```
 
-**Note:** The XZ stream in the firmware image is **incomplete** - it lacks the required Stream Footer (10+ bytes including Footer Magic Bytes `59 5A`). According to the XZ format specification v1.0.4, the footer is **always present** and **MUST be verified**. The Denon firmware uses a lenient parser that omits the footer to save space and speed up decompression. Standard `xz -d` will report "Compressed data is corrupt" - use the advanced `--single-stream` flag (shown with `xz --long-help`) or binwalk instead.
+The `go/pkg/az01` Go package and its `az01dump` CLI tool locate this offset and size automatically:
+
+```bash
+az01dump extract -d PRIME4-5.0.0-Update.img rootfs rootfs.ext2
+```
 
 ### Filesystem Contents
 
@@ -338,54 +341,37 @@ The EXT2 filesystem is mounted as root and contains:
 
 1. **Updater Application** (`/usr/bin/FirmwareUpdater`, 1.4 MB)
    - Receives update image via USB or network
-   - Validates image signature
-   - Writes partitions
+   - Parses the header and partition chain
+   - Writes each partition to the corresponding on-device flash partition
 
-2. **Signature Verification**
+2. **Hash Verification**
    - Tools: `az01-signed-fs`, `az01-bootloader-sig`
-   - Algorithm: SHA1
-   - Verifies partition integrity before writing
-   - Zero hashes (`0000...`) indicate unused partitions
+   - Algorithm: SHA-1
+   - Verifies each partition's content hash before writing it
 
 3. **Partition Writing**
-   - Each partition is written independently
-   - SHA1 hash verified after writing
-   - Boot partition contains kernel + DTB
-   - System partition contains root filesystem
-
-### Update Image Structure
-
-The update image uses the same container format as the factory firmware:
-- Custom header with metadata (version, product codes, descriptions)
-- Partition table with SHA1 hashes for each partition
-- XZ-compressed filesystem data (515 MB decompressed to 174 MB)
+   - Each of the three partitions present in the image (`splash`, `recoverysplash`, `rootfs`) is written independently, in order
+   - Each partition's SHA-1 hash is verified after writing
+   - `rootfs` contains the kernel, DTBs, U-Boot script and the whole userland; there is no separate on-image `boot`/`kernel`/`system` partition
 
 ### Update Flow
 
 ```
 1. User initiates update (USB stick or network)
-2. FirmwareUpdater validates image header and signatures
-3. Image is decompressed and verified
-4. Partitions are written in order: boot, system, etc.
-5. Each partition's SHA1 is verified after writing
-6. System reboots into new firmware
+2. FirmwareUpdater parses the image header and partition chain
+3. Each partition's data is decompressed (if applicable) and its hash verified
+4. Partitions are written in order: splash, recoverysplash, rootfs
+5. System reboots into new firmware
 ```
-
-### Update Image Format
-
-The update image uses the same container format as the factory firmware:
-- Custom header with metadata
-- Partition table with SHA1 hashes
-- XZ-compressed filesystem data
 
 ## Security
 
-### Signature Verification
+### Content Hash Verification
 
-The firmware uses SHA1 hashing for integrity verification:
-- Each partition has a SHA1 hash in the partition table
-- Hashes are verified before and after writing
-- Zero hashes (`0000...`) indicate unused partitions
+The firmware uses SHA-1 hashing for integrity verification:
+- Each partition entry carries a SHA-1 hash of its own (stored, possibly still-compressed) data
+- `FirmwareUpdater` verifies each partition's hash before writing it to flash
+- Because this is a bare content hash with no signing key involved, a modified partition's hash can simply be recomputed and substituted - see [Implications for Custom Firmware](Firmware-formats-comparison#implications-for-custom-firmware)
 
 ### U-Boot Environment
 
@@ -575,11 +561,10 @@ Custom kernel modules for audio and hardware:
 ### Useful Commands
 
 ```bash
-# Extract firmware image
-dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) of=firmware.xz
-
-# Decompress
+# Extract the rootfs partition's exact xz data and decompress it
+dd if=PRIME4-5.0.0-Update.img bs=1 skip=$((0x7D0194)) count=174018872 of=firmware.xz
 unxz firmware.xz
+mv firmware firmware.ext2
 
 # Explore filesystem (read-only)
 debugfs -R "ls /" firmware.ext2
@@ -600,20 +585,7 @@ arm-linux-gnueabihf-strings /usr/Engine/Engine | grep -i "version\|license\|copy
 
 ## References
 
-- [Firmware Image Structure](Firmware-image-structure) - This document (AZ01 format)
-- [Firmware Formats](Firmware-formats) - Comparison of AZ01, AZ0x, and SC6000 formats
-- [Device List](Device-List) - All supported devices and their product codes
-- [JC11 Firmware Files](jc11-firmware-files.md) - Detailed file listing and dependencies
-- [Buildroot Customizations](../../buildroot-customizations/) - Build system patches
-- [Device Tree Sources](../../dts/) - Device tree source files
-- [Mali GPU Drivers](../../libmali-rockchip/) - Custom GPU drivers
-- [Firmware Analysis](../../firmware-analysis/) - Extracted firmware files
-- [Unpacked Images](../../unpacked-img/) - Previous firmware versions
-
-## Related Documents
-
-- `docs/reveng/jc11-firmware-files.md` - Comprehensive file listing with dependencies
-- `docs/reveng/computer-mode/10-smexclient-connection-analysis.md` - Network protocol analysis
-- `firmware-analysis/firmware/` - Extracted EXT2 filesystem
-- `firmware-analysis/firmware.xz` - XZ-compressed filesystem data
-- `firmware-analysis/rk3288-az01-jc11.dtb` - Disassembled device tree
+- [[Firmware formats comparison]] - Comparison of AZ01, AZ0x, and SC6000 formats
+- [[Device List]] - All supported devices and their product codes
+- [[SSH persistence guide]] - Persisting SSH access across firmware updates
+- [[Yocto build guide]] - Reconstructing a matching Yocto/OpenEmbedded build environment
