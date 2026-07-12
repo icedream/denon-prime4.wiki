@@ -17,7 +17,7 @@ This page lists all devices supported by Engine OS 5.0.0 firmware updates.
 | Numark Mixstream Pro | NH08 | AZ01 | ~174 MB | MIXSTREAMPRO-5.0.0-Update.img |
 | Numark Mixstream Pro Go | NH08S | AZ0x | ~443 MB | MIXSTREAMPROGO-5.0.0-Update.img |
 | Numark Mixstream Pro Plus | NH10 | AZ0x | ~443 MB | MIXSTREAMPROPLUS-5.0.0-Update.img |
-| RANE SYSTEM ONE | rmz2 | AZ0x | ~449 MB | SYSTEMONE-5.0.0-Update.img |
+| RANE SYSTEM ONE | RMZ2 | AZ0x | ~449 MB | SYSTEMONE-5.0.0-Update.img |
 
 ## Format Distribution
 
