@@ -2,15 +2,27 @@
 
 ## Overview
 
-This guide explains how to prepare your Denon PRIME 4 filesystem so that SSH access persists when upgrading from a modified firmware (e.g., 4.3.4 with SSH enabled) to a newer official firmware (e.g., 5.0.0).
+This guide explains how to prepare your Denon PRIME 4 filesystem so that SSH access persists across reboots and firmware upgrades on Engine OS 5.x (AZ01, Yocto-based).
 
 ## The Overlay Mechanism
 
-The Denon PRIME 4 uses **overlayfs** to separate persistent user data from the read-only root filesystem.
+The Denon PRIME 4 uses **overlayfs** to separate persistent user data from the read-only root filesystem. `/etc` and `/var` are each mounted as a real OverlayFS union (confirmed from the `etc.mount`/`var.mount` unit definitions):
+
+```
+[Mount]
+What=overlay
+Where=/etc
+Type=overlay
+Options=lowerdir=/etc,upperdir=/data/system/etc/overlay,workdir=/data/system/etc/.work
+```
+
+(and the equivalent for `/var`, with `upperdir=/data/system/var/overlay`.)
+
+The rest of the filesystem, including `/root`, `/usr` and `/home`, is mounted **read-only** (`/dev/root / auto ro` in `/etc/fstab`) and is fully replaced on every firmware update. Only `/data` (and therefore the two overlay upper directories) is persistent.
 
 ```mermaid
 graph TD
-    A[Boot Process] --> B[Mount Root Filesystem]
+    A[Boot Process] --> B[Mount Root Filesystem read-only]
     A --> C[Mount data Partition]
     B --> D[etc - base config files]
     B --> E[var - base variable data]
@@ -28,323 +40,156 @@ graph TD
     style E fill:#FFB6C1
 ```
 
-The `/data` partition (green) is **persistent** and survives firmware upgrades. The root filesystem (pink) is **read-only** and gets replaced on every upgrade.
+This means:
+- ✅ Anything placed under `/data/system/etc/overlay/` or `/data/system/var/overlay/` **survives reboots and firmware upgrades** (as long as `/data` itself isn't reformatted).
+- ❌ Anything written to the base rootfs (`/etc/...`, `/var/...`, `/root/...`, `/usr/...`) at runtime **is lost on reboot**, because the underlying rootfs is mounted read-only and gets replaced wholesale on every firmware update anyway.
 
-When the system boots, overlayfs merges the `/data` overlay on top of the rootfs:
+## Denon's Active Wipe List — Avoid These Paths
 
-```mermaid
-graph LR
-    subgraph RootFS
-        A1[sshd_config]
-        A2[passwd]
-        A3[ssh directory]
-    end
-    subgraph Overlay
-        B1[sshd_config.d/10-custom.conf]
-        B2[authorized_keys.d/root]
-    end
-    subgraph Merged
-        C1[sshd_config plus drop-in]
-        C2[passwd]
-        C3[authorized_keys.d/root]
-    end
-    A1 --> C1
-    B1 --> C1
-    A2 --> C2
-    A3 --> C3
-    B2 --> C3
+`/etc/az01/overlayfs.conf` is a `systemd-tmpfiles` config, run by `overlayfs-setup.service` (`systemd-tmpfiles --create --remove /etc/az01/overlayfs.conf`) **before** `etc.mount`/`var.mount` are mounted, i.e. on every single boot:
+
+```
+r /data/system/etc/overlay/group   - - - -
+r /data/system/etc/overlay/gshadow - - - -
+r /data/system/etc/overlay/passwd  - - - -
+r /data/system/etc/overlay/shadow  - - - -
+
+R /data/system/etc/overlay/ssh     - - - -
 ```
 
-**Files in `/data/system/etc/overlay/` will override the rootfs `/etc` files.**
+`r` deletes a single file; `R` deletes a whole directory tree, recursively. This means:
+- Anything under `/data/system/etc/overlay/ssh/` — which is where the *rootfs*-level `/etc/ssh/sshd_config.d/` and `/etc/ssh/authorized_keys.d/` override paths would naturally land — is deleted **before** the overlay is even mounted, every boot.
+- `/etc/passwd`, `/etc/shadow`, `/etc/group` and `/etc/gshadow` overrides are deleted the same way, so setting a root password via the overlay does not work either.
 
-This means:
-- ✅ Changes to `/data/system/etc/overlay/` **survive firmware upgrades**
-- ❌ Changes to rootfs `/etc/` **are lost on firmware upgrade**
+There's also `R /data/system/var/overlay/run` (clears stale runtime state each boot, standard practice) — this only affects the `run` subdirectory under the `/var` overlay, nothing else.
 
-## Strategy for SSH Persistence
+**Anything you persist for SSH must avoid `/data/system/etc/overlay/ssh/*` and the four auth files listed above.** Everything else under `/data/system/etc/overlay/` and `/data/system/var/overlay/` (aside from `run`) is left alone.
 
-To maintain SSH access across upgrades:
+## What's Already In Place on Stock Firmware
 
-1. **Put SSH configuration in `/data/system/etc/overlay/`** (persistent)
-2. **Enable sshd.service via systemd drop-in** (persistent)
-3. **Set root password and/or SSH keys** (persistent)
+Stock 5.x firmware already ships (baked directly into the rootfs, not the overlay, so it is not affected by the wipe list):
+
+- `/etc/ssh/sshd_config.d/10-az0x.conf`:
+  ```
+  HostKey /etc/ssh/ssh_host_ed25519_key
+  HostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,ssh-ed25519
+
+  PermitRootLogin prohibit-password
+
+  PasswordAuthentication no
+  KbdInteractiveAuthentication no
+  ```
+  i.e. **root login via SSH key is already permitted**; only password/interactive login is disallowed. No `sshd_config` override is required.
+- An empty `/root/.ssh/` directory, but no `authorized_keys` — so nobody can actually log in yet.
+- `sshd.service` exists but is **not enabled** (`/usr/lib/systemd/system/multi-user.target.wants/` only contains `dbus.service`, `getty.target`, `systemd-ask-password-wall.path`, `systemd-update-utmp-runlevel.service` — no `sshd.service`).
+
+So the only two things that actually need to persist are: (1) enabling `sshd.service`, and (2) supplying an `authorized_keys` file for root from a path that isn't on the wipe list.
 
 ## Procedure
 
-### Step 1: Connect to Your Device via SSH
+### Step 1: Connect to Your Device
 
-If you already have SSH access from your modified 4.3.4 firmware:
+You need existing shell access (e.g. from a modified 4.x firmware with SSH already enabled, or a serial/UART console) to run these commands once.
+
+### Step 2: Enable `sshd.service` via the `/etc` Overlay
+
+Create the systemd override symlink **at the standard `/etc/systemd/system/` unit-search path** (not `/etc/lib/...`, which systemd never scans):
 
 ```bash
-ssh root@prime4
+mkdir -p /data/system/etc/overlay/systemd/system/multi-user.target.wants
+ln -s /usr/lib/systemd/system/sshd.service \
+  /data/system/etc/overlay/systemd/system/multi-user.target.wants/sshd.service
 ```
 
-If you don't have SSH access yet, you'll need to use the modified firmware first.
+This is identical in effect to what `systemctl enable sshd.service` would create, and after the `/etc` overlay merge it appears at `/etc/systemd/system/multi-user.target.wants/sshd.service` — the same location systemd's own persistent unit overrides live in.
 
-### Step 2: Create Overlay Directory Structure
+### Step 3: Provide Your Public Key Outside the Wipe List
+
+Store the key under the `/var` overlay instead of `/etc/ssh/authorized_keys.d/` (which is wiped):
 
 ```bash
-ssh root@prime4 'sudo mkdir -p /data/system/etc/overlay/ssh/sshd_config.d'
+mkdir -p /data/system/var/overlay/ssh-keys/root
+chmod 700 /data/system/var/overlay/ssh-keys/root
+# Paste your public key content into the file below, one key per line:
+cat > /data/system/var/overlay/ssh-keys/root/authorized_keys << 'EOF'
+ssh-ed25519 AAAA... your-key-comment
+EOF
+chmod 600 /data/system/var/overlay/ssh-keys/root/authorized_keys
 ```
 
-### Step 3: Configure SSH
+This merges to `/var/ssh-keys/root/authorized_keys` after the `/var` overlay is mounted.
 
-Create an SSH configuration drop-in that allows your preferred authentication method:
+### Step 4: Point `sshd` at That Key File
 
-#### Option A: Password Authentication
+Override `AuthorizedKeysFile` via `SSHD_OPTS` in `/etc/default/ssh` (also not on the wipe list; `sshd.service` sources it via `EnvironmentFile=-/etc/default/ssh`):
 
 ```bash
-ssh root@prime4 << 'EOF'
-sudo tee /data/system/etc/overlay/ssh/sshd_config.d/10-custom.conf > /dev/null << 'SSHCONF'
-HostKey /etc/ssh/ssh_host_ed25519_key
-HostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,ssh-ed25519
-
-PermitRootLogin yes
-PasswordAuthentication yes
-KbdInteractiveAuthentication no
-SSHCONF
+mkdir -p /data/system/etc/overlay/default
+cat > /data/system/etc/overlay/default/ssh << 'EOF'
+SYSCONFDIR=${SYSCONFDIR:-/etc/ssh}
+SSHD_OPTS="-o AuthorizedKeysFile=/var/ssh-keys/root/authorized_keys"
 EOF
 ```
 
-#### Option B: SSH Key Authentication (More Secure)
+### Step 5: Reboot and Test
 
 ```bash
-# First, generate an SSH key pair on your computer (if you don't have one)
-# ssh-keygen -t ed25519 -C "your@email.com"
-
-# Copy your public key to the device
-scp ~/.ssh/id_ed25519.pub root@prime4:/tmp/authorized_key
-
-# Configure SSH to use your key
-ssh root@prime4 << 'EOF'
-sudo tee /data/system/etc/overlay/ssh/sshd_config.d/10-custom.conf > /dev/null << 'SSHCONF'
-HostKey /etc/ssh/ssh_host_ed25519_key
-HostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,ssh-ed25519
-
-PermitRootLogin prohibit-password
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
-SSHCONF
-
-# Create authorized keys directory
-sudo mkdir -p /data/system/etc/overlay/ssh/authorized_keys.d/root
-
-# Copy your public key
-sudo cp /tmp/authorized_key /data/system/etc/overlay/ssh/authorized_keys.d/root/authorized_keys
-
-# Clean up
-sudo rm /tmp/authorized_key
-EOF
+reboot
 ```
 
-### Step 4: Set Root Password (If Using Password Auth)
+After reboot:
 
 ```bash
-ssh root@prime4 'sudo passwd root'
-# Enter your desired password when prompted
+ssh root@<device-hostname-or-ip>
 ```
 
-### Step 5: Enable SSH Service via Systemd Drop-in
+You should get a root shell — no password prompt, since `PasswordAuthentication no` is already the stock default and we're relying entirely on pubkey auth.
 
-The sshd.service needs to be enabled in a location that survives upgrades. We'll create a systemd drop-in:
-
-```bash
-ssh root@prime4 << 'EOF'
-# Create systemd drop-in directory
-sudo mkdir -p /data/system/etc/overlay/lib/systemd/system/multi-user.target.wants
-
-# Create symlink to enable sshd.service
-sudo ln -s ../../../../usr/lib/systemd/system/sshd.service \
-  /data/system/etc/overlay/lib/systemd/system/multi-user.target.wants/sshd.service
-EOF
-```
-
-**Note:** The symlink path is relative because overlayfs preserves the relative paths from the lower directory.
-
-### Step 6: Verify Configuration
+## Verifying the Setup
 
 ```bash
-ssh root@prime4 << 'EOF'
-# Check that files are in the overlay
-ls -la /data/system/etc/overlay/ssh/sshd_config.d/
-ls -la /data/system/etc/overlay/lib/systemd/system/multi-user.target.wants/
+# Confirm the overlay is mounted
+mount | grep overlay
 
-# Check that the overlay is working
-cat /etc/ssh/sshd_config.d/10-custom.conf
+# Confirm sshd.service is enabled and running
+systemctl is-enabled sshd
 systemctl status sshd
-EOF
+
+# Confirm the key file merged correctly
+cat /var/ssh-keys/root/authorized_keys
+
+# Confirm the env override merged correctly
+cat /etc/default/ssh
 ```
-
-### Step 7: Reboot and Test
-
-```bash
-ssh root@prime4 'sudo reboot'
-```
-
-After reboot, verify SSH is still working:
-
-```bash
-ssh root@prime4
-```
-
-## Upgrading to 5.0.0
-
-When you upgrade to Prime 5.0.0:
-
-1. **The `/data` partition is NOT formatted** (it's a separate partition)
-2. **Your SSH configuration in `/data/system/etc/overlay/` persists**
-3. **The new rootfs will have its own sshd.service and sshd_config**
-4. **Your overlay configuration will override the new defaults**
-
-### After Upgrading to 5.0.0
-
-1. **Connect via SSH** (should still work if configuration is correct)
-
-2. **Verify SSH is running:**
-   ```bash
-   ssh root@prime4 'systemctl status sshd'
-   ```
-
-3. **If SSH is not running, check the service:**
-   ```bash
-   ssh root@prime4 'systemctl cat sshd.service'
-   ssh root@prime4 'systemctl show sshd.service'
-   ```
-
-4. **If needed, adjust configuration for 5.0.0:**
-   - The 5.0.0 sshd_config may have different defaults
-   - Check `/etc/ssh/sshd_config` on the new firmware
-   - Update your drop-in if necessary
 
 ## Troubleshooting
 
-### SSH Not Working After Upgrade
+### `ssh: connect to host ... port 22: Connection refused`
 
-1. **Check if sshd is enabled:**
-   ```bash
-   ssh root@prime4 'systemctl is-enabled sshd'
-   ```
-
-2. **Check if the overlay is mounted:**
-   ```bash
-   ssh root@prime4 'mount | grep overlay'
-   ```
-
-3. **Check overlay contents:**
-   ```bash
-   ssh root@prime4 'ls -la /data/system/etc/overlay/ssh/'
-   ```
-
-4. **Check sshd logs:**
-   ```bash
-   ssh root@prime4 'journalctl -u sshd -n 50'
-   ```
-
-### Overlay Not Working
-
-If the overlay is not working, you may need to recreate the overlay configuration:
+This means the network stack is up but nothing is listening on port 22 — almost always `sshd.service` is not enabled. Check:
 
 ```bash
-ssh root@prime4 << 'EOF'
-# Check overlayfs configuration
-cat /etc/az01/overlayfs.conf
-
-# Check if overlay is mounted
-mount | grep etc
-
-# If not mounted, try to remount
-sudo systemctl restart overlayfs-setup.service
-sudo systemctl restart etc.mount
-EOF
+systemctl is-enabled sshd   # should print "enabled"
+ls -l /etc/systemd/system/multi-user.target.wants/   # should list sshd.service
 ```
 
-### Permission Issues
+If the symlink is missing after a reboot, double-check it was created at `/data/system/etc/overlay/systemd/system/multi-user.target.wants/sshd.service` (not `.../lib/systemd/system/...`) — that's the exact mistake that causes this symptom.
 
-If you encounter permission errors:
+### `Permission denied (publickey)`
 
-```bash
-ssh root@prime4 << 'EOF'
-# Ensure correct permissions
-sudo chmod 755 /data/system/etc/overlay
-sudo chmod 755 /data/system/etc/overlay/ssh
-sudo chmod 755 /data/system/etc/overlay/ssh/sshd_config.d
-sudo chmod 644 /data/system/etc/overlay/ssh/sshd_config.d/10-custom.conf
+- Confirm `/var/ssh-keys/root/authorized_keys` exists after the overlay merge and contains your public key on its own line.
+- Confirm `/etc/default/ssh` merged correctly and `SSHD_OPTS` is being picked up (`systemctl show sshd.service | grep Environment`).
+- Confirm file permissions: `chmod 700` on `ssh-keys/root`, `chmod 600` on the `authorized_keys` file itself, owned by root.
 
-# For SSH keys
-sudo chmod 700 /data/system/etc/overlay/ssh/authorized_keys.d/root
-sudo chmod 600 /data/system/etc/overlay/ssh/authorized_keys.d/root/authorized_keys
-EOF
-```
+### Files Disappear After Reboot
 
-## Alternative: Using a Custom Script
-
-If you prefer, you can create a script that applies the SSH configuration after every boot:
-
-```bash
-ssh root@prime4 << 'EOF'
-sudo tee /usr/local/bin/enable-ssh.sh > /dev/null << 'SCRIPT'
-#!/bin/bash
-# Enable SSH persistence across upgrades
-
-# Create overlay directory
-sudo mkdir -p /data/system/etc/overlay/ssh/sshd_config.d
-sudo mkdir -p /data/system/etc/overlay/ssh/authorized_keys.d/root
-
-# Configure SSH
-sudo tee /data/system/etc/overlay/ssh/sshd_config.d/10-custom.conf > /dev/null << 'SSHCONF'
-HostKey /etc/ssh/ssh_host_ed25519_key
-HostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,ssh-ed25519
-
-PermitRootLogin prohibit-password
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
-SSHCONF
-
-# Enable sshd.service
-sudo mkdir -p /data/system/etc/overlay/lib/systemd/system/multi-user.target.wants
-sudo ln -sf ../../../../usr/lib/systemd/system/sshd.service \
-  /data/system/etc/overlay/lib/systemd/system/multi-user.target.wants/sshd.service
-
-# Set permissions
-sudo chmod 644 /data/system/etc/overlay/ssh/sshd_config.d/10-custom.conf
-sudo chmod 700 /data/system/etc/overlay/ssh/authorized_keys.d/root
-sudo chmod 600 /data/system/etc/overlay/ssh/authorized_keys.d/root/authorized_keys
-
-echo "SSH configuration applied"
-SCRIPT
-
-sudo chmod +x /usr/local/bin/enable-ssh.sh
-EOF
-```
-
-Then run it after each upgrade:
-
-```bash
-ssh root@prime4 'sudo /usr/local/bin/enable-ssh.sh'
-```
+If files placed under `/data/system/etc/overlay/ssh/...` or the four auth files (`passwd`, `shadow`, `group`, `gshadow`) vanish after every reboot, that's expected — see [Denon's Active Wipe List](#denons-active-wipe-list--avoid-these-paths) above. Move the content to a path outside that list (as this guide now does).
 
 ## Security Considerations
 
-### Password Authentication
-- ⚠️ **Less secure** than SSH keys
-- ⚠️ Vulnerable to brute force attacks
-- ✅ Easier to set up
-- ✅ Works with any SSH client
-
-### SSH Key Authentication
-- ✅ **More secure**
-- ✅ Immune to brute force (with strong key)
-- ✅ Recommended for production
-- ⚠️ Requires key management
-
-### Recommendations
-1. **Use SSH key authentication** if possible
-2. **Disable password authentication** after setting up keys
-3. **Change default root password** immediately
-4. **Consider using a non-root user** with sudo access
-5. **Regularly update firmware** for security patches
+- **SSH key authentication only.** Stock firmware already disables password and keyboard-interactive authentication (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`) — this guide does not change that, and there is no working path to persist a root password anyway (`/etc/shadow` overrides are wiped every boot).
+- Treat `/var/ssh-keys/root/authorized_keys` like any other `authorized_keys` file: keep its permissions tight (`700`/`600`) and only add keys you trust with full root access.
+- Firmware upgrades within the 5.x line (e.g. 5.0.0 → 5.0.3) do not reformat `/data`, so this setup persists across them. Major version changes (e.g. downgrading to/from 4.x Buildroot-based firmware) use a completely different init system and overlay layout, so this configuration does not carry over across that boundary and must be reapplied.
 
 ## Additional Resources
 
