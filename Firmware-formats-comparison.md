@@ -159,7 +159,7 @@ SC6000 uses exactly the same encoding as AZ01 - same `AZ01` magic, same length-p
 | 0x08 | 4 | Header Size | `0x88` (136) | Total header size in bytes; also the absolute offset of the first partition entry |
 | 0x0C | 4 | Description Length | `0x17` (23) | Length of description string |
 | 0x10 | 23 | Description | `SNAPSHOT-20260507060852` | Build snapshot identifier |
-| ... | Variable | Product codes, extra values, description 2 | `inmusic,jp13`, `inmusic,jp14`, ... | Same field encoding as AZ01, just fewer product codes |
+| ... | Variable | Product codes, USB VID/PID pairs, description 2 | `inmusic,jp13`, `inmusic,jp14`, ... | Same field encoding as AZ01, just fewer product codes |
 | 0x88 | - | *(end of header)* | - | First partition entry (`PART` magic) begins here |
 
 ### Key Differences from AZ01

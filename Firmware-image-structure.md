@@ -82,8 +82,8 @@ Every variable-length string field (whether introduced by an explicit length or 
 | 0x2C | 4+13 | Product Code 1 | len=12, `inmusic,jc11` | Length-prefixed, NUL-terminated, padded to 4 bytes |
 | 0x40 | 4+16 | Product Code 2 | len=12, `inmusic,jc16` | " |
 | 0x54 | 4+16 | Product Code 3 | len=12, `inmusic,nh08` | " |
-| 0x68 | 4 | Extra Value Count | `3` | Number of raw 32-bit values that follow |
-| 0x6C | 12 | Extra Values | `0x15e4d008`, `0x15e4d00b`, `0x15e4203f` | Meaning not identified (possibly per-product build/generation numbers - the count has so far always matched the product code count) |
+| 0x68 | 4 | USB Device ID Count | `3` | Number of USB VID/PID pairs that follow |
+| 0x6C | 12 | USB Device IDs | `0x15e4d008`, `0x15e4d00b`, `0x15e4203f` | Each is `(VID << 16) | PID`; all use VID `0x15E4` (Numark Industries). See [[Device List]] for the mapping to specific device models. |
 | 0x78 | 4 | Description 2 Length | `0x21` (33) | Length of second description |
 | 0x7C | 33+3 | Description 2 | `Planck AZ01 Console upgrade Image` | Human-readable description, NUL-terminated and padded to 4 bytes |
 | 0xA0 | - | *(end of header)* | - | First partition entry (`PART` magic) begins here, per `Header Size` |
