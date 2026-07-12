@@ -94,21 +94,7 @@ The header contains metadata about the firmware image:
 
 ### Product Codes
 
-The firmware supports multiple device variants:
-
-| Product Code | Device |
-|--------------|--------|
-| `jc11` | Denon PRIME 4 |
-| `jc16` | Denon PRIME 2 |
-| `nh08` | Numark MIXSTREAM PRO |
-| `jp07` | Akai MPK Mini MK3 |
-| `jp08` | Akai MPK Mini MK4 |
-| `jp11` | Akai MPK249 |
-| `jp13` | Akai MPK261 |
-| `jp14` | Akai MPK288 |
-| `jp20` | Akai MPK249 II |
-| `jp21` | Akai MPK261 II |
-| `rmz2` | RANE SYSTEM ONE |
+You can look up the devices and their product codes in the [[Device List]].
 
 ## Partition Table (offset 0xA0, 4096 bytes)
 
