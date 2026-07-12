@@ -100,7 +100,7 @@ The firmware supports multiple device variants:
 |--------------|--------|
 | `jc11` | Denon PRIME 4 |
 | `jc16` | Denon PRIME 2 |
-| `nh08` | Nakamichi DD-100 |
+| `nh08` | Numark MIXSTREAM PRO |
 | `jp07` | Akai MPK Mini MK3 |
 | `jp08` | Akai MPK Mini MK4 |
 | `jp11` | Akai MPK249 |
