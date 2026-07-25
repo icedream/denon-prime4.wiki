@@ -281,49 +281,41 @@ The SSH server uses certificate-based authentication:
 
 ---
 
-## az01-signed-fs
-
-### Description
-
-A tool that creates signed filesystem images for the PRIME 4 bootloader.
-
-### Functionality
-
-- Verifies filesystem integrity
-- Signs filesystem with bootloader signature
-- Packages for OTA updates
-
-### Usage
-
-```bash
-az01-signed-fs [--verify | --sign] <input-file> <output-file>
-```
-
----
-
 ## az01-update
 
-### Description
+One-shot service that fetches and applies firmware updates. Verifies the SHA-256 hash of downloaded images before mounting and writing them.
 
-One-shot OTA update service that checks for available firmware updates.
+### CLI Usage
 
-### Functionality
+| Command | Description |
+| --- | --- |
+| `az01-update --file <zip>` | Apply file-based update |
+| `az01-update --net` | Fetch and apply network update |
+| `az01-update --usb <path>` | Apply USB update |
+| `az01-update --erase-data` | Erase user data partition |
 
-- Checks for firmware updates via network
-- Verifies signature
-- Updates the rootfs partition
-- Reboots after update (or waits for manual reboot)
-
-### Service Type
+### Services
 
 ```ini
-[Unit]
-Description=az01 OTA update
-
+# az01_update.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/az01-update
 ```
+
+```ini
+# az01_update_check.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/az01-update --net
+```
+
+### Functionality
+
+- Fetches and verifies OTA update signatures
+- Verifies SHA-256 hashes before applying updates
+- Mounts and writes rootfs partitions
+- Reboots after updates (or waits for manual reboot)
 
 ---
 
@@ -383,16 +375,14 @@ az0x-hwctl --notification typec
 
 ### Description
 
-Service that updates the Ilitek 2117 touchscreen controller firmware.
-
-### Timing
-
-Runs after the touch firmware is loaded and before the Engine app starts.
+Service that updates the Ilitek 2117 touchscreen controller firmware. The
+`touch-fw-upd` binary flashes the touchscreen firmware to the Ilitek 2117
+I2C controller during boot, before the Engine app starts.
 
 ### Purpose
 
-Updates the firmware on the Ilitek 2117 I2C touchscreen controller for the
-7-inch LCD display (1920x720) and 6-inch HDMI output.
+Updates firmware for the 7-inch LCD display (1920x720) and 6-inch HDMI output
+via the Ilitek 2117 I2C touchscreen controller.
 
 ---
 
@@ -406,22 +396,6 @@ Service that fixes the JMB583 USB-to-SATA bridge controller.
 
 Fixes issues with the JMicron JMB583 USB-to-SATA bridge controller used for
 internal storage. Runs at boot to ensure the bridge controller works correctly.
-
----
-
-## az01-info
-
-### Description
-
-Boot info logging tool. Links to `libaz0x-info.so.0` (same library as
-`az0x-hwctl`).
-
-### Functionality
-
-- Logs kernel version
-- Logs device serial number
-- Logs boot time information
-- Queries hardware properties via `libaz0x-info` (same library as `az0x-hwctl`)
 
 ---
 
@@ -526,70 +500,37 @@ az01-image [options] <image>
 Options include `-f` (force), `-s` (signature check), `-t` (type filter),
 `--device <dev>` (device compatible filter), and `--partition <name>`.
 
----
-
 ## az01-signed-fs
 
-### Description
-
-Cryptographic signing and verification tool for signed filesystems.
-Uses OpenSSL for digital signatures and libmount for filesystem mounting.
+Cryptographic signing and verification tool. Uses OpenSSL for SHA-256
+signatures and libmount for mounting verified filesystems.
 
 ### Binary Details
 
 - **Size**: 14 KB
 - **Type**: ELF 32-bit LSB ARM EABI5 stripped
 - **Interpreter**: /usr/lib/ld-linux-armhf.so.3
-
-### Core Libraries
-
-- **OpenSSL**: `EVP_sha256`, `EVP_DigestVerify`, `EVP_DigestVerifyInit`,
-  `EVP_MD_CTX_new`, `EVP_MD_CTX_free`, `EVP_PKEY_free`, `PEM_read_PUBKEY`
-- **libmount**: `mnt_new_context`, `mnt_context_mount`,
-  `mnt_context_append_options`, `mnt_context_set_source`,
-  `mnt_context_set_target`
+- **Core APIs**:
+  - `EVP_sha256`, `EVP_DigestVerify`, `EVP_DigestVerifyInit`,
+    `EVP_MD_CTX_new`, `EVP_MD_CTX_free`, `EVP_PKEY_free`, `PEM_read_PUBKEY`
+  - `mnt_new_context`, `mnt_context_mount`, `mnt_context_append_options`,
+    `mnt_context_set_source`, `mnt_context_set_target`
 
 ### Functionality
 
-- Loads public keys from PEM files (`PEM_read_PUBKEY`)
-- Verifies filesystem signatures using SHA-256 digests
-- Mounts verified signed filesystems via libmount
-- Handles multiple signature types (v2, v3, bootloader)
-- Uses flock for file locking during mount operations
+- Verifies signed filesystem images before mounting
+- Loads public keys via `PEM_read_PUBKEY` from external files
+- Handles v2 and v3 firmware formats
+- Validates SHA-256 signatures using OpenSSL EVP APIs
+- Mounts verified filesystems via libmount
+- Uses `flock` for file locking during signed filesystem operations
 
 ---
 
-## az0x-info
+## az0x-info / az01-info
 
-### Description
-
-Logs system information for troubleshooting.
-
-### Functionality
-
-- Outputs system information (kernel, firmware, hardware)
-- Provides debug information for support
-
----
-
-## touch-fw-upd
-
-### Description
-
-Updates the Ilitek 2117 touchscreen firmware on the PRIME 4.
-
-### Usage
-
-```bash
-touch-fw-upd [args]
-```
-
-### Notes
-
-This tool is used during initial boot to flash the touchscreen firmware to
-the Ilitek 2117 controller.
-
----
+Boot log service. Logs kernel version, device serial, and boot time info.
+Links to `libaz0x-info.so.0`. Binary at `/usr/bin/az01-info`.
 
 ## xmosdfu
 
